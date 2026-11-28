@@ -74,7 +74,8 @@ button.sc:hover{border-color:var(--gold)}
 .card.hl{box-shadow:0 0 0 3px var(--gold),0 0 18px #d9b65f88}
 .card.sel{box-shadow:0 0 0 4px var(--blu),0 0 18px #3a90cc99;transform:translateY(-4px)}
 .slot{position:relative;flex:none;padding-top:calc(var(--n)*14px);display:flex;align-items:flex-end}
-.slot.exh{width:var(--ch);justify-content:center}.slot.exh>.card{transform:rotate(90deg) scale(.86)}
+.slot.exh{width:var(--ch);justify-content:center}.slot.exh>.card{transform:rotate(90deg)}
+.slot.exh>.card .bd{transform:rotate(-90deg)}.slot.exh>.card .res{transform:translateX(-50%) rotate(-90deg)}
 .slot.exh.wide{width:calc(var(--ch)*1.4)}
 .att{position:absolute;left:calc(var(--i)*8px);top:calc(var(--i)*14px);width:var(--cw);height:calc(var(--ch)*.5);border-radius:6px;overflow:hidden;background:#3a3227;border:1px solid #6b5c47;font-size:10px;padding:2px 5px;cursor:pointer}
 .att b{position:relative;z-index:1;text-shadow:0 1px 2px #000}.att img{position:absolute;inset:0;width:100%;height:auto}
