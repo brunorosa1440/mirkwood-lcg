@@ -392,3 +392,9 @@ window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckVie
  for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(onTable())e.preventDefault()},{passive:false});
  document.addEventListener('touchmove',e=>{if(onTable()&&e.touches.length>1)e.preventDefault()},{passive:false});
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
+
+// tell the player when a newer version of the page has been published
+{const VER='/*VER*/';
+ const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
+   if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
+ if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
