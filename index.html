@@ -1201,9 +1201,9 @@ function mClick(e,t){
   if(ui.mmull&&t.dataset.uid)return true;
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
-  const A={'m-thr-':()=>{M.threat=Math.max(0,M.threat-1)},'m-thr+':()=>{M.threat++},'m-ph-':()=>mPhase(-1),'m-ph+':()=>mPhase(1),
+  const A={'m-thr-':()=>{M.threat=Math.max(0,M.threat-1)},'m-thr+':()=>{M.threat++},'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...M.z.heroes,...M.z.play].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
     'm-collect':()=>{for(const h of M.z.heroes)if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');mDraw(1)},
-    'm-refresh':()=>{for(const c of mAll()){c.exh=false}M.threat++;mLog('All cards ready. Threat +1.')},
+    'm-refresh':()=>{for(const c of mAll()){c.exh=false;c.com=false}M.threat++;mLog('All cards ready. Threat +1.')},
     'm-shadows':()=>{for(const e of M.z.engaged)mShadow(e)},
     'm-uncommit':()=>{for(const c of[...M.z.heroes,...M.z.play])c.com=false},
     'm-draw':()=>mDraw(1),'m-shuf':()=>{shuffle(M.z[k]);mLog(`${MZ[k]} shuffled.`)},
@@ -1214,7 +1214,7 @@ function mClick(e,t){
   if(A[id]){mAct(A[id]);return true}
   const c=ui.mzoom&&mFind(ui.mzoom);
   if(c){
-    const Z={'m-exh':()=>{c.exh=!c.exh},'m-flip':()=>{if(MC[c.id]&&MC[c.id].length>1&&!mWhere(c).shadowOf)c.side=c.side?0:1;else c.down=!c.down},
+    const Z={'m-exh':()=>{c.exh=!c.exh;if(!c.exh)c.com=false},'m-flip':()=>{if(MC[c.id]&&MC[c.id].length>1&&!mWhere(c).shadowOf)c.side=c.side?0:1;else c.down=!c.down},
       'm-com':()=>{c.com=!c.com;if(c.com)c.exh=true},'m-shd':()=>mShadow(c),'m-det':()=>{const w=mWhere(c);mDetach(c);M.z[w.zone].push(c)},
       'm-stage':()=>mNextStage()};
     if(Z[id]){mAct(Z[id]);if(id==='m-stage')ui.mzoom=null;H.render();return true}
