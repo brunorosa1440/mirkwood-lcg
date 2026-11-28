@@ -72,7 +72,7 @@ function mcardEl(c,o={}){
   if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
   if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
-  if(wz==='staging'&&(d.thr!=null||c.mt))b.push(`<em class="bd thr" title="Threat">${I.threat}${mThr(c)}</em>`);
+  if(wz==='staging'&&c.mt)b.push(`<em class="bd thr" title="Threat (printed ${d.thr||0})">${I.threat}${mThr(c)}</em>`);
   if(wz==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);

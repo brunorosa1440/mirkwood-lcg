@@ -74,7 +74,7 @@ function cardEl(c,o={}){
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
   if(c.committed)b.push('<em class="bd com">Quest</em>');
-  if(o.thr&&G)b.push(`<em class="bd thr" title="Threat">${I.threat}${stat(c,'thr')}</em>`);
+  if(o.thr&&G&&stat(c,'thr')!==(d.thr||0))b.push(`<em class="bd thr" title="Threat">${I.threat}${stat(c,'thr')}</em>`);
   if(o.atk&&G)b.push(`<em class="bd atk" title="Attack">${I.atk}${stat(c,'a')}</em>`);
   if(o.note)b.push(`<em class="bd note">${esc(o.note)}</em>`);
   const att=(c.att||[]).map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(N(a))}</b>${imgTag(a.d)}</div>`).join('');
@@ -385,3 +385,9 @@ document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>route()==='table'&&H.render(),120)});
 window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});
+
+// keep the table still: no pinch zoom, no double-tap zoom
+{const onTable=()=>route()==='table';
+ for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(onTable())e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(onTable()&&e.touches.length>1)e.preventDefault()},{passive:false});
+ let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
