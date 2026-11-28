@@ -231,6 +231,7 @@ function pileBox(){const p=ui.pile;if(!p||!G)return'';const l={discard:G.discard
   return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(p.title)} · ${l.length}</h3><button class="ib" id="pclose" aria-label="Close">✕</button></div><div class="row wrap picks">${[...l].reverse().map(c=>cardEl(c)).join('')}</div></div></div>`}
 const PILES={discard:'Your discard pile',ediscard:'Encounter discard pile',victory:'Victory display'};
 const rotateBox=()=>`<div class="rotate"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M50 40a20 20 0 0 1-14 16M40 52l-4 4 4 4"/></svg><b>Turn your phone sideways to play</b><p>${ui.setup?'Choose the game options in landscape.':'The table needs a landscape screen. Your game is kept as it is.'}</p><button class="ghost" id="rotback">← Scenarios</button></div>`;
+const uprightBox=`<div class="upright"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3"><rect x="8" y="20" width="44" height="24" rx="5"/><path d="M40 52a20 20 0 0 0 16-14M52 42l4-4 4 4"/></svg><b>Turn your phone upright</b><p>The menus are made for portrait. The table turns sideways when you start a game.</p></div>`;
 function savedGame(){
   if(ui.mode==='manual'&&M)return{mode:'manual',round:M.round,deck:M.deckName,scen:M.scen,live:true};
   if(ui.mode!=='manual'&&G&&!G.over&&!G.error)return{mode:'auto',round:G.round,deck:G.deckName,scen:{name:AUTO_SCEN,diff:'Normal'},live:true};
@@ -289,7 +290,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  app.innerHTML=(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox();
+  app.innerHTML=(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox);
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
