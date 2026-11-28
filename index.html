@@ -21,7 +21,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 a{color:var(--gold)}
 .top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(5vw,16px) 0;padding-top:max(14px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
-.brand{font:700 20px Cinzel,serif;letter-spacing:.02em}.brand span{color:var(--gold);margin-left:6px;font-size:13px}
+.brand{font:700 20px Cinzel,serif;letter-spacing:.02em}.ver{font:500 11px Figtree;color:var(--mut);margin-left:8px}
+.brand span{color:var(--gold);margin-left:6px;font-size:13px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{color:var(--mut);text-decoration:none;padding:10px 12px 12px;border-bottom:2px solid transparent;font-weight:500}
 nav a.on{color:var(--ink);border-color:var(--ink)}nav a.live{color:var(--gold)}
@@ -722,7 +723,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.11.28-2332</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}

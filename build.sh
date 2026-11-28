@@ -3,4 +3,5 @@
 cd "$(dirname "$0")"
 python3 -c "
 sh=open('src/shell.html').read()
-open('index.html','w').write(sh.replace('/*DATA*/',open('src/data.js').read()).replace('/*ENGINE*/',open('src/engine.js').read()).replace('/*UI*/',open('src/ui.js').read()).replace('/*MANUAL*/',open('src/manual.js').read()))"
+import datetime
+open('index.html','w').write(sh.replace('/*DATA*/',open('src/data.js').read()).replace('/*ENGINE*/',open('src/engine.js').read()).replace('/*UI*/',open('src/ui.js').read()).replace('/*MANUAL*/',open('src/manual.js').read()).replace('/*VER*/',datetime.datetime.utcnow().strftime('%Y.%m.%d-%H%M')))"
