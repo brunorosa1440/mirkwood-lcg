@@ -1161,11 +1161,11 @@ function mZoomBox(){
   const tok=(k,l)=>`<div class="trow"><span>${l}</span><button data-mtok="${k}:-1" aria-label="Less ${l}">−</button><b>${c[k]}</b><button data-mtok="${k}:1" aria-label="More ${l}">+</button></div>`;
   const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top===2?':shuffle':top?':top':''}">${l}</button>`;
   const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck and shuffle',2],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
-    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside'],['hand','Hand']];
+    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside']];
   const btns=[];
   if(isHand&&isPlayerCard(c)){const t=d.type;
     btns.push(`<div class="pay-wrap">${mPayPanel(c)}<div class="btns"><button class="ghost" data-mplay="free">Play without paying</button><button class="gold" data-mplay="pay" ${(d.cost||0)===Object.values(ui.alloc).reduce((a,b)=>a+b,0)?'':'disabled'}>Play${t==='Attachment'?' and attach':''}</button></div></div>`)}
-  const T=d.type,TOK=T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat'],['res','Resources']]
+  const T=d.type,TOK=T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat']]
     :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['mw','WP'],['ma','ATK'],['md','DEF'],['res','Resources']]
     :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']];
   if(zone==='quest'&&!w.host)btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`);
