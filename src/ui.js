@@ -1,5 +1,4 @@
 // ===== Interface =====
-{
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SPH={Leadership:'#8d4cb4',Tactics:'#b8392f',Spirit:'#3a90cc',Lore:'#3f9450',Neutral:'#8c8778',Baggins:'#c9a227',Fellowship:'#c9a227'};
@@ -31,7 +30,13 @@ const ED={
   'Vengeance of Mordor':['A Shadow in the East','Wrath and Ruin','The City of Ulfast','Challenge of the Wainriders','Under the Ash Mountains','The Land of Sorrow','The Fortress of Nurn']};
 const EDCOL={'Shadows of Mirkwood':'#1f4a2a','Dwarrowdelf':'#4a3220','The Ring-maker':'#3b2559','Dream-chaser':'#173a5c','Haradrim':'#5a1c1c','Ered Mithrin':'#4b4a2a','Vengeance of Mordor':'#4a1f12'};
 const AUTO_SCEN='Passage Through Mirkwood',AUTO_DECK='starterRohan';
-const ui={open:{'Revised Core Set':true},q:'',hand:false,log:false,min:false,sel:new Set(),zoom:null,deckView:null,setup:null,build:null,alloc:{},pile:null};
+let SC=null,MC=null;
+const loadJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+loadJSON('data/scenarios.json').then(d=>{SC=d;H.render()}).catch(()=>{SC=false;H.render()});
+const needCards=()=>MC?Promise.resolve(MC):loadJSON('data/cards.json').then(d=>{MC=d;return d});
+function mdef(id,s=0){const c=MC&&MC[id];if(c)return c[s]||c[0];const x=CARDS[id];return x?(Array.isArray(x)?x[s]||x[0]:x):{name:'Unknown card',type:'?',img:''}}
+const deckAuto=d=>[...d.heroes,...d.cards.map(x=>x[0])].every(id=>IMPLEMENTED.has(mdef(id).name));
+const ui={mode:'auto',mzoom:null,mpileView:null,mpick:null,msearch:false,bAll:false,bq:'',open:{'Core Set':true},q:'',hand:false,log:false,min:false,sel:new Set(),zoom:null,deckView:null,setup:null,build:null,alloc:{},pile:null};
 let pending=null;
 const onBoard=c=>G&&(isChar(c)||G.staging.includes(c)||G.engaged.includes(c)||G.active===c);
 const desk=()=>matchMedia('(min-width:1000px) and (min-height:640px)').matches;
@@ -78,45 +83,62 @@ function cardEl(c,o={}){
 function pile(list,k,label){return `<div class="pile" data-pile="${label}">${list.length?(k==='up'?cardEl(list[list.length-1]):backTag(k)):'<div class="empty"></div>'}<em class="bd cnt">${list.length}</em></div>`}
 function allInst(){if(!G)return[];const z=[...G.heroes,...G.allies,...G.hand,...G.staging,...G.engaged,...G.discard,...G.ediscard,...G.victory,G.active,G.quest].filter(Boolean);
   for(const c of[...z])z.push(...(c.att||[]),...(c.shadow||[]));if(pending?.cands)z.push(...pending.cands);if(pending?.card)z.push(pending.card);if(pending?.cards)z.push(...pending.cards);return z}
-const find=uid=>allInst().find(c=>c.uid===+uid)||(G&&[...G.deck,...G.edeck].find(c=>c.uid===+uid));
+const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+uid)||(G&&[...G.deck,...G.edeck].find(c=>c.uid===+uid));
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${G&&!G.over?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function scenGroups(){
+  if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
+  for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
+  return SC._g=g}
+const variants=name=>{const g=scenGroups();if(!g)return null;for(const m of g.values())if(m.has(name))return m.get(name);return null};
 function pagePlay(){
-  const q=ui.q.toLowerCase();
-  const groups=Object.entries(ED).map(([ed,list])=>{const l=list.filter(s=>!q||s.toLowerCase().includes(q)||ed.toLowerCase().includes(q));if(!l.length)return'';
-    const open=ui.open[ed]||q,auto=l.some(s=>s===AUTO_SCEN);
+  const q=ui.q.toLowerCase(),g=scenGroups();
+  let groups;
+  if(g)groups=[...g.entries()].map(([ed,m])=>{const l=[...m.keys()].filter(s=>!q||s.toLowerCase().includes(q)||ed.toLowerCase().includes(q));if(!l.length)return'';
+    const open=ui.open[ed]||q,auto=l.includes(AUTO_SCEN);
     return `<section class="ed ${open?'open':''}" style="--ec:${EDCOL[ed]||'#2a2724'}"><button class="edh" data-ed="${esc(ed)}"><i class="dot ${auto?'on':''}"></i>${esc(ed)}<span class="chev">${open?'▲':'▼'}</span></button>
-      ${open?`<div class="scen">${l.map(s=>s===AUTO_SCEN?`<button class="sc" data-scen="${esc(s)}">${esc(s)}<small>Automated</small></button>`:`<div class="sc off">${esc(s)}<small>Locked</small></div>`).join('')}</div>`:''}</section>`}).join('');
-  return `<main class="page"><h1>Play</h1><p class="lede">Pick a scenario and play it against its encounter deck. The encounter side runs itself; you decide who quests, who defends and who attacks. Scenarios and decks that are not automated yet are greyed out.</p>
+      ${open?`<div class="scen">${l.map(s=>`<button class="sc" data-scen="${esc(s)}">${esc(s)}<small>${s===AUTO_SCEN?'Automated · Manual':'Manual'}</small></button>`).join('')}</div>`:''}</section>`}).join('');
+  else if(SC===null)groups='<p class="muted">Loading scenarios…</p>';
+  else groups=Object.entries(ED).map(([ed,list])=>{const l=list.filter(s=>!q||s.toLowerCase().includes(q));if(!l.length)return'';const open=ui.open[ed]||q;
+    return `<section class="ed ${open?'open':''}" style="--ec:${EDCOL[ed]||'#2a2724'}"><button class="edh" data-ed="${esc(ed)}"><i class="dot ${l.includes(AUTO_SCEN)?'on':''}"></i>${esc(ed)}<span class="chev">${open?'▲':'▼'}</span></button>
+      ${open?`<div class="scen">${l.map(s=>s===AUTO_SCEN?`<button class="sc" data-scen="${esc(s)}">${esc(s)}<small>Automated</small></button>`:`<div class="sc off">${esc(s)}<small>Needs the data files</small></div>`).join('')}</div>`:''}</section>`}).join('');
+  return `<main class="page"><h1>Play</h1><p class="lede">Pick a scenario. In <b>Automated</b> rules the encounter side runs itself and you only make the decisions. In <b>Manual</b> rules the table is free: you reveal, move, exhaust and place tokens yourself, with any scenario and any deck.</p>
   <input class="search" id="q" placeholder="Search scenarios…" value="${esc(ui.q)}">${groups}
-  <details class="how"><summary>How to play</summary><ul><li>Tap a card to see it large. If it can be played, choose which heroes pay and press Play.</li><li>In each action window, play cards from your hand, then press Continue.</li><li>Quest: tap the characters to commit on the table, then Confirm in the bottom bar. The encounter card is revealed and the quest resolves on its own.</li><li>Combat: for each enemy, tap a defender (or choose None); then pick your attacks.</li><li>Responses such as A Test of Will, Wait no Longer and Oath of Eorl are offered at the right moment.</li></ul></details></main>`}
+  <details class="how"><summary>How to play</summary><ul><li><b>Automated:</b> tap a card to see it large; if it can be played, choose which heroes pay and press Play. Press Continue to pass each action window. In the quest and combat you tap characters on the table and confirm in the bottom bar.</li><li><b>Manual:</b> tap any card for its actions: exhaust, flip, tokens, commit to the quest, attach, deal a shadow, or move it to another zone. Tap a deck for draw, reveal, search and shuffle. On a computer you can also drag cards between zones, or onto another card to attach. The arrows in the bottom bar change the phase; ↶ undoes your last action.</li></ul></details></main>`}
 function deckList(){let c=[];try{c=JSON.parse(localStorage.getItem('mk.decks')||'[]')}catch(e){}return c}
 function saveDecks(l){try{localStorage.setItem('mk.decks',JSON.stringify(l))}catch(e){}}
 const deckSize=d=>d.cards.reduce((t,[,q])=>t+q,0);
 const PLURAL={Ally:'Allies',Attachment:'Attachments',Event:'Events',Hero:'Heroes'};
-function heroStrip(ids){return `<div class="hstrip">${ids.map(id=>{const d=def(id);return `<div class="hmini" style="--sc:${SPH[d.sphere]}"><b>${esc(d.name)}</b>${imgTag(d)}</div>`}).join('')}</div>`}
+function heroStrip(ids){return `<div class="hstrip">${ids.map(id=>{const d=mdef(id);return `<div class="hmini" style="--sc:${SPH[d.sphere]}"><b>${esc(d.name)}</b>${imgTag(d)}</div>`}).join('')}</div>`}
 function pageDecks(){
-  if(ui.deckView){const d=ui.deckView,groups={};for(const[id,q]of d.cards){const x=def(id);(groups[x.type]=groups[x.type]||[]).push([x,q,id])}
-    return `<main class="page"><button class="ghost" id="back">← Decks</button><h1>${esc(d.name)}</h1><p class="lede">${deckSize(d)} cards · starting threat ${d.heroes.reduce((t,id)=>t+def(id).cost,0)}</p>${heroStrip(d.heroes)}
-    ${['Ally','Attachment','Event'].filter(t=>groups[t]).map(t=>`<h2>${PLURAL[t]} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h2><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile ${IMPLEMENTED.has(x.name)?'':'locked'}" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</main>`}
-  const st=Object.entries(STARTERS).map(([k,d])=>{const ok=k===AUTO_DECK;return `<div class="deck ${ok?'':'off'}" data-deck="${k}">${heroStrip(d.heroes)}<b>${esc(d.name.replace('Core Set — ','Core Set: '))}</b><small>${deckSize(d)} cards · ${ok?'Automated':'Locked'}</small></div>`}).join('');
-  const my=deckList().map((d,i)=>`<div class="deck" data-my="${i}">${heroStrip(d.heroes)}<b>${esc(d.name)}</b><small>${deckSize(d)} cards · Custom</small></div>`).join('');
-  return `<main class="page"><h1>Decks</h1><p class="lede">Official starter decks. For now only Riders of Rohan has every card automated; the others stay locked until their cards have rules.</p><div class="decks">${st}</div>
+  if(ui.deckView){const d=ui.deckView,groups={};for(const[id,q]of d.cards){const x=mdef(id);(groups[x.type]=groups[x.type]||[]).push([x,q,id])}
+    return `<main class="page"><button class="ghost" id="back">← Decks</button><h1>${esc(d.name)}</h1><p class="lede">${deckSize(d)} cards · starting threat ${d.heroes.reduce((t,id)=>t+mdef(id).cost,0)}</p>${heroStrip(d.heroes)}
+    ${['Ally','Attachment','Event'].filter(t=>groups[t]).map(t=>`<h2>${PLURAL[t]} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h2><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</main>`}
+  const st=Object.entries(STARTERS).map(([k,d])=>{const ok=k===AUTO_DECK;return `<div class="deck" data-deck="${k}">${heroStrip(d.heroes)}<b>${esc(d.name.replace('Core Set — ','Core Set: '))}</b><small>${deckSize(d)} cards · ${ok?'Automated · Manual':'Manual'}</small></div>`}).join('');
+  const my=deckList().map((d,i)=>`<div class="deck" data-my="${i}">${heroStrip(d.heroes)}<b>${esc(d.name)}</b><small>${deckSize(d)} cards · Custom${deckAuto(d)?' · Automated':''}</small></div>`).join('');
+  return `<main class="page"><h1>Decks</h1><p class="lede">Official starter decks. Every deck can be played with Manual rules. Riders of Rohan can also be played Automated, because all its cards have rules.</p><div class="decks">${st}</div>
   <h2>Your decks</h2>${my?`<div class="decks">${my}</div>`:'<p class="muted">No decks yet. Build one in the Deck builder.</p>'}</main>`}
-function pool(){const ids=new Set();for(const d of Object.values(STARTERS))for(const id of[...d.heroes,...d.cards.map(x=>x[0])])ids.add(id);return[...ids].map(id=>[id,def(id)])}
+function pool(){const ids=new Set();for(const d of Object.values(STARTERS))for(const id of[...d.heroes,...d.cards.map(x=>x[0])])ids.add(id);return[...ids].map(id=>[id,mdef(id)])}
+function allPlayerCards(){if(!MC)return[];if(allPlayerCards.c)return allPlayerCards.c;
+  return allPlayerCards.c=Object.entries(MC).filter(([,v])=>v[0].back==='player'&&['Hero','Ally','Attachment','Event','Player Side Quest'].includes(v[0].type)).map(([id,v])=>[id,v[0]]).sort((a,b)=>a[1].name.localeCompare(b[1].name))}
 function pageBuilder(){
   const b=ui.build||(ui.build={name:'New deck',heroes:[],cards:{}});
-  const P=pool(),on=P.filter(([,d])=>IMPLEMENTED.has(d.name)),off=P.filter(([,d])=>!IMPLEMENTED.has(d.name));
-  const n=Object.values(b.cards).reduce((a,v)=>a+v,0),thr=b.heroes.reduce((t,id)=>t+def(id).cost,0);
+  const n=Object.values(b.cards).reduce((a,v)=>a+v,0),thr=b.heroes.reduce((t,id)=>t+(mdef(id).cost||0),0);
   const tile=([id,d])=>{const q=d.type==='Hero'?(b.heroes.includes(id)?1:0):(b.cards[id]||0);
-    return `<div class="tile ${q?'pick':''}" data-def="${id}"><div class="card">${face(d)}${imgTag(d)}</div><div class="qty"><button data-dec="${id}" aria-label="Fewer">−</button><b>${q}</b><button data-inc="${id}" aria-label="More">+</button></div></div>`};
-  const by=t=>on.filter(([,d])=>d.type===t);
-  return `<main class="page"><h1>Deck builder</h1><p class="lede">Build a deck from automated cards only: up to 3 heroes and up to 3 copies of each card (1 for The Red Arrow).</p>
-  <div class="bbar"><input id="bname" value="${esc(b.name)}" aria-label="Deck name"><span>${b.heroes.length}/3 heroes · ${n} cards · threat ${thr}${n&&n<50?' · standard decks have 50+':''}</span><button class="gold" id="bsave" ${b.heroes.length&&n>=20?'':'disabled'}>Save</button><button class="ghost" id="bclear">Clear</button></div>
-  ${['Hero','Ally','Attachment','Event'].map(t=>`<h2>${PLURAL[t]}</h2><div class="grid">${by(t).map(tile).join('')}</div>`).join('')}
-  <details class="how"><summary>${off.length} cards still locked (not automated)</summary><div class="grid">${off.map(([id,d])=>`<div class="tile locked" data-def="${id}"><div class="card">${face(d)}${imgTag(d)}</div></div>`).join('')}</div></details></main>`}
+    return `<div class="tile ${q?'pick':''}" data-def="${id}"><div class="card">${face(d)}${imgTag(d)}</div><div class="qty"><button data-dec="${id}" aria-label="Fewer">−</button><b>${q}</b><button data-inc="${id}" aria-label="More">+</button></div>${ui.bAll&&d.pack?`<small class="tpk">${esc(d.pack)}</small>`:''}</div>`};
+  let body;
+  if(!ui.bAll){const P=pool().filter(([,d])=>IMPLEMENTED.has(d.name));
+    body=['Hero','Ally','Attachment','Event'].map(t=>`<h2>${PLURAL[t]}</h2><div class="grid">${P.filter(([,d])=>d.type===t).map(tile).join('')}</div>`).join('')}
+  else if(!MC){needCards().then(()=>H.render()).catch(()=>{});body='<p class="muted">Loading all cards…</p>'}
+  else{const q=ui.bq.trim().toLowerCase(),A=allPlayerCards().filter(([,d])=>!q||d.name.toLowerCase().includes(q)||(d.traits||[]).join(' ').toLowerCase().includes(q)||(d.sphere||'').toLowerCase()===q||(d.pack||'').toLowerCase().includes(q));
+    body=`<input class="search" id="bq" placeholder="Search by name, trait, sphere or pack…" value="${esc(ui.bq)}"><p class="muted">${A.length} cards${A.length>120?' — showing the first 120, search to narrow down':''}</p><div class="grid">${A.slice(0,120).map(tile).join('')}</div>`}
+  const inDeck=[...b.heroes.map(id=>[id,1]),...Object.entries(b.cards)];
+  return `<main class="page"><h1>Deck builder</h1><p class="lede">Up to 3 heroes and up to 3 copies of each card. A deck made only of automated cards can also be played with Automated rules; any deck can be played Manual.</p>
+  <div class="seg tabs"><button class="${ui.bAll?'':'on'}" id="b-auto">Automated cards</button><button class="${ui.bAll?'on':''}" id="b-all">All cards (manual)</button></div>
+  <div class="bbar"><input id="bname" value="${esc(b.name)}" aria-label="Deck name"><span>${b.heroes.length}/3 heroes · ${n} cards · threat ${thr}${n&&n<50?' · standard decks have 50+':''}</span><button class="gold" id="bsave" ${b.heroes.length&&n>=1?'':'disabled'}>Save</button><button class="ghost" id="bclear">Clear</button></div>
+  ${inDeck.length?`<p class="indeck">${inDeck.map(([id,q])=>`<span>${q}× ${esc(mdef(id).name)}</span>`).join('')}</p>`:''}${body}</main>`}
 
 // ---------- table ----------
 function board(){
@@ -209,59 +231,112 @@ function pileBox(){const p=ui.pile;if(!p||!G)return'';const l={discard:G.discard
   return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(p.title)} · ${l.length}</h3><button class="ib" id="pclose" aria-label="Close">✕</button></div><div class="row wrap picks">${[...l].reverse().map(c=>cardEl(c)).join('')}</div></div></div>`}
 const PILES={discard:'Your discard pile',ediscard:'Encounter discard pile',victory:'Victory display'};
 const rotateBox=()=>`<div class="rotate"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M50 40a20 20 0 0 1-14 16M40 52l-4 4 4 4"/></svg><b>Turn your phone sideways to play</b><p>${ui.setup?'Choose the game options in landscape.':'The table needs a landscape screen. Your game is kept as it is.'}</p><button class="ghost" id="rotback">← Scenarios</button></div>`;
-function savedGame(){if(G&&!G.over&&!G.error)return{round:G.round,deck:G.deckName,live:true};try{const s=JSON.parse(localStorage.getItem('mk.save')||'null');if(s)return{round:s.round,deck:s.deck.name,save:s}}catch(e){}return null}
+function savedGame(){
+  if(ui.mode==='manual'&&M)return{mode:'manual',round:M.round,deck:M.deckName,scen:M.scen,live:true};
+  if(ui.mode!=='manual'&&G&&!G.over&&!G.error)return{mode:'auto',round:G.round,deck:G.deckName,scen:{name:AUTO_SCEN,diff:'Normal'},live:true};
+  try{const cur=localStorage.getItem('mk.current');
+    if(cur==='manual'){const m=JSON.parse(localStorage.getItem('mk.msave')||'null');if(m)return{mode:'manual',round:m.round,deck:m.deckName,scen:m.scen,save:m}}
+    const s=JSON.parse(localStorage.getItem('mk.save')||'null');if(s)return{mode:'auto',round:s.round,deck:s.deck.name,scen:{name:AUTO_SCEN,diff:'Normal'},save:s}}catch(e){}
+  return null}
 function setupBox(){
   const s=ui.setup;if(!s)return'';
-  const seg=(label,opts,val)=>`<div class="fld"><label>${label}</label><div class="seg">${opts.map(([v,t,ok])=>`<button class="${v===val?'on':''}" ${ok?'':'disabled'}>${t}</button>`).join('')}</div></div>`;
+  const seg=(label,key,opts,val)=>`<div class="fld"><label>${label}</label><div class="seg">${opts.map(([v,t,ok])=>`<button class="${v===val?'on':''}" ${ok?`data-${key}="${v}"`:'disabled'}>${t}</button>`).join('')}</div></div>`;
   if(s.step===0){const g=savedGame();return `<div class="modal"><div class="box sm"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    <p>A game is in progress: round ${Math.max(1,g.round)}, 1 player, ${esc(g.deck)}.</p>
+    <p>A game is in progress: ${esc(g.scen.name)}${g.scen.diff&&g.scen.diff!=='Normal'?' ('+esc(g.scen.diff)+')':''}, round ${Math.max(1,g.round)}, 1 player, ${esc(g.deck)} · ${g.mode==='manual'?'Manual':'Automated'} rules.</p>
     <div class="btns"><button class="link" id="scx2">← Scenarios</button><button class="ghost" id="snew">New game</button><button class="gold" id="scont">Continue</button></div></div></div>`}
-  if(s.step===1)return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    <div class="fields">${seg('Mode',[['pve','PvE',1],['enc','Encounter',0]],'pve')}${seg('Players',[[1,'1',1],[2,'2',0],[3,'3',0],[4,'4',0]],1)}${seg('Difficulty',[['e','Easy',0],['n','Normal',1],['x','Nightmare',0]],'n')}${seg('Campaign mode',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
-    <p class="muted">Only the automated options are available.</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`;
-  const my=deckList();
+  const v=variants(s.scen)||{},canAuto=s.scen===AUTO_SCEN,canManual=!!SC;
+  if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
+    return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+    <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',0],[3,'3',0],[4,'4',0]],1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
+    <p class="muted">${s.rules==='auto'?'Automated rules: only Normal difficulty is automated so far.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
+  const my=deckList(),auto=s.rules==='auto';
   return `<div class="modal"><div class="box"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-   <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>`<button class="dp ${s.deck==='s:'+k?'on':''}" data-dp="s:${k}" ${k===AUTO_DECK?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${k===AUTO_DECK?'Starter deck':'Locked'}</small></button>`).join('')}
-   ${my.map((d,i)=>`<button class="dp ${s.deck==='m:'+i?'on':''}" data-dp="m:${i}">${esc(d.name)}<small>Custom · ${deckSize(d)} cards</small></button>`).join('')}</div>
-   <div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc2" ${s.deck?'':'disabled'}>Start</button></div></div></div>`}
+   <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>{const ok=!auto||k===AUTO_DECK;return `<button class="dp ${s.deck==='s:'+k?'on':''}" data-dp="s:${k}" ${ok?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${ok?'Starter deck':'Not automated'}</small></button>`}).join('')}
+   ${my.map((d,i)=>{const ok=!auto||deckAuto(d);return `<button class="dp ${s.deck==='m:'+i?'on':''}" data-dp="m:${i}" ${ok?'':'disabled'}>${esc(d.name)}<small>Custom · ${deckSize(d)} cards${ok?'':' · not automated'}</small></button>`}).join('')}
+   ${s.imported?`<button class="dp ${s.deck==='i:0'?'on':''}" data-dp="i:0">${esc(s.imported.name)}<small>Imported · ${deckSize(s.imported)} cards</small></button>`:''}</div>
+   ${auto?'':`<div class="imp"><label for="rdb">Load a deck from RingsDB: paste a link, or the deck's text export</label><textarea id="rdb" rows="3" placeholder="https://ringsdb.com/decklist/view/…">${esc(s.rdb||'')}</textarea>
+     <div class="btns"><label class="chk"><input type="checkbox" id="rdbsave" ${s.rdbSave?'checked':''}> Save to my decks</label><button class="ghost" id="rdbload">${s.loading?'Loading…':'Load deck'}</button></div>${s.msg?`<p class="${s.msgBad?'bad':'muted'}">${esc(s.msg)}</p>`:''}</div>`}
+   <div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc2" ${s.deck&&!s.starting?'':'disabled'}>${s.starting?'Loading cards…':'Start'}</button></div></div></div>`}
+
+// ---------- RingsDB import ----------
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let NAMEIDX=null;
+function nameIndex(){if(NAMEIDX)return NAMEIDX;const byNP={},byN={};
+  for(const[id,v]of Object.entries(MC)){const d=v[0];if(d.back!=='player')continue;byNP[norm(d.name)+'|'+norm(d.pack)]=id;(byN[norm(d.name)]=byN[norm(d.name)]||[]).push(id)}
+  return NAMEIDX={byNP,byN}}
+function toDeck(name,rows){const ix=nameIndex(),heroes=[],cards={},missing=[];
+  for(const r of rows){const id=ix.byNP[norm(r.name)+'|'+norm(r.pack)]||(ix.byN[norm(r.name)]||[])[0];
+    if(!id){missing.push(r.name);continue}
+    if(mdef(id).type==='Hero'&&heroes.length<4&&!heroes.includes(id))heroes.push(id);else cards[id]=(cards[id]||0)+r.qty}
+  return{name:name||'Imported deck',heroes,cards:Object.entries(cards),missing}}
+let RCARDS=null;
+async function importDeck(txt){
+  await needCards();txt=txt.trim();
+  const m=txt.match(/ringsdb\.com\/(?:[a-z]{2}\/)?(decklist|deck)\/(?:view\/)?(\d+)/i);
+  if(m){const kind=m[1].toLowerCase()==='decklist'?'decklist':'deck';
+    let dj;try{dj=await loadJSON(`https://ringsdb.com/api/public/${kind}/${m[2]}`);RCARDS=RCARDS||await loadJSON('https://ringsdb.com/api/public/cards/')}
+    catch(e){throw new Error("RingsDB didn't let this page load the link. On RingsDB open the deck, choose Download → Text, and paste that text here instead.")}
+    const byCode=Object.fromEntries(RCARDS.map(c=>[c.code,c]));
+    const rows=Object.entries(dj.slots||{}).map(([code,q])=>({name:byCode[code]?.name,pack:byCode[code]?.pack_name,qty:q})).filter(r=>r.name);
+    return toDeck(dj.name,rows)}
+  const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const rows=[];let name=null;
+  for(const l of lines){const x=l.match(/^(\d+)\s*x\s+(.+?)(?:\s*\(([^)]+)\))?\s*$/i);if(x)rows.push({qty:+x[1],name:x[2].trim(),pack:x[3]||''});else if(!name&&!/\(\d+\)$/.test(l))name=l}
+  if(!rows.length)throw new Error('No cards found. Paste a RingsDB link or lines such as "3x Gandalf (Core Set)".');
+  return toDeck(name,rows)}
 
 H.render=function(){
   const r=route(),app=$('#app');
-  const body=r==='table'?board():r==='decks'?pageDecks():r==='builder'?pageBuilder():pagePlay();
+  const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  app.innerHTML=(r==='table'?'':nav())+body+pileBox()+zoomBox()+setupBox()+rotateBox();
+  app.innerHTML=(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox();
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
 let lastDeck=null;
-H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}))}catch(e){}};
-const clearSave=()=>{try{localStorage.removeItem('mk.save')}catch(e){}};
-function startWith(deck){clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
+H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
+const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
+function startManual(sc,deck){ui.setup.starting=true;H.render();
+  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
+    .catch(()=>{ui.setup.starting=false;ui.setup.msg='Could not load the card data. Check your connection and try again.';ui.setup.msgBad=true;H.render()})}
+function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
 function openZoom(c){ui.zoom={c};if(G&&G.hand.includes(c)&&pending?.kind==='window'&&canPlay(c))ui.alloc=Object.fromEntries(defaultAlloc(c,costOf(c)));H.render()}
 function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return;const n=(ui.alloc[uid]||0)+d;if(n<0||n>h.res||allocSum()+d>cost)return;ui.alloc[uid]=n}
 
-document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value;if(e.target.id==='bq'){ui.bq=e.target.value;H.render();const b=document.getElementById('bq');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],.pile,#zbg');if(!t)return;
+  const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],[data-mpile],.pile,#zbg');if(!t)return;
   const id=t.id,P=pending;
+  if(route()==='table'&&ui.mode==='manual'&&M&&mClick(e,t))return;
+  if(t.dataset.rules){ui.setup.rules=t.dataset.rules;if(t.dataset.rules==='auto')ui.setup.diff='Normal';ui.setup.deck=t.dataset.rules==='auto'?'s:'+AUTO_DECK:ui.setup.deck;return H.render()}
+  if(t.dataset.diff){ui.setup.diff=t.dataset.diff;return H.render()}
+  if(id==='rdbload'){const s=ui.setup;s.rdb=(document.getElementById('rdb')||{}).value||'';s.rdbSave=!!(document.getElementById('rdbsave')||{}).checked;s.loading=true;s.msg='';H.render();
+    importDeck(s.rdb).then(d=>{s.loading=false;if(!d.heroes.length&&!d.cards.length)throw new Error('None of those cards were found.');
+      s.imported=d;s.deck='i:0';s.msgBad=false;s.msg=`Loaded ${d.name}: ${d.heroes.length} heroes, ${deckSize(d)} cards.${d.missing.length?' Not found: '+d.missing.slice(0,6).join(', ')+(d.missing.length>6?'…':''):''}`;
+      if(s.rdbSave){const l=deckList();l.push({name:d.name,heroes:d.heroes,cards:d.cards});saveDecks(l)}H.render()})
+      .catch(err=>{s.loading=false;s.msgBad=true;s.msg=err.message||String(err);H.render()});return}
+  if(id==='b-auto'||id==='b-all'){ui.bAll=id==='b-all';return H.render()}
   if(t.dataset.ed){ui.open[t.dataset.ed]=!ui.open[t.dataset.ed];return H.render()}
-  if(t.dataset.scen){ui.setup={step:savedGame()?0:1,scen:t.dataset.scen,deck:'s:'+AUTO_DECK};return H.render()}
+  if(t.dataset.scen){const sn=t.dataset.scen,a=sn===AUTO_SCEN;ui.setup={step:savedGame()?0:1,scen:sn,rules:a?'auto':'manual',diff:'Normal',deck:'s:'+AUTO_DECK};return H.render()}
   if(id==='rotback'){ui.setup=null;location.hash='play';return H.render()}
   if(id==='snew'){ui.setup.step=1;return H.render()}
   if(id==='scont'){const g=savedGame();ui.setup=null;
-    if(g&&g.live){location.hash='table';return H.render()}
+    if(g&&g.live){ui.mode=g.mode;location.hash='table';return H.render()}
+    if(g&&g.mode==='manual'){needCards().then(()=>{M=g.save;UID=Math.max(0,...mAll().map(c=>c.uid))+1;MH=[];ui.mode='manual';ui.mpick=null;ui.mzoom=null;ui.hand=false;location.hash='table';H.render()});return}
+    ui.mode='auto';
     if(g&&g.save){lastDeck=g.save.deck;try{loadState(g.save.state)}catch(err){clearSave();ui.setup={step:1,scen:AUTO_SCEN,deck:'s:'+AUTO_DECK};return H.render()}
       pending=null;ui.hand=false;ui.log=false;location.hash='table';H.render();runGame(true)}
     return}
   if(id==='scx'||id==='scx2'){ui.setup=null;return H.render()}
   if(id==='sc1'){ui.setup.step=2;return H.render()}
   if(t.dataset.dp){ui.setup.deck=t.dataset.dp;return H.render()}
-  if(id==='sc2'){const[k,v]=ui.setup.deck.split(':');const d=k==='s'?{name:STARTERS[v].name,heroes:STARTERS[v].heroes,cards:STARTERS[v].cards}:deckList()[+v];return startWith(d)}
+  if(id==='sc2'){const s=ui.setup,[k,v]=s.deck.split(':');const d=k==='s'?{name:STARTERS[v].name,heroes:STARTERS[v].heroes,cards:STARTERS[v].cards}:k==='i'?s.imported:deckList()[+v];
+    if(s.rules==='auto')return startWith(d);
+    const vv=variants(s.scen)||{};return startManual(vv[s.diff]||vv.Normal||Object.values(vv)[0],d)}
   if(t.dataset.deck){ui.deckView=STARTERS[t.dataset.deck];window.scrollTo(0,0);return H.render()}
   if(t.dataset.my){ui.deckView=deckList()[+t.dataset.my];window.scrollTo(0,0);return H.render()}
   if(id==='back'){ui.deckView=null;return H.render()}
-  if(t.dataset.inc||t.dataset.dec){const did=t.dataset.inc||t.dataset.dec,d=def(did),b=ui.build,inc=!!t.dataset.inc;
+  if(t.dataset.inc||t.dataset.dec){const did=t.dataset.inc||t.dataset.dec,d=mdef(did),b=ui.build,inc=!!t.dataset.inc;
     if(d.type==='Hero'){if(inc&&!b.heroes.includes(did)&&b.heroes.length<3)b.heroes.push(did);if(!inc)b.heroes=b.heroes.filter(x=>x!==did)}
     else{const lim=d.name==='The Red Arrow'?1:3;b.cards[did]=Math.max(0,Math.min(lim,(b.cards[did]||0)+(inc?1:-1)));if(!b.cards[did])delete b.cards[did]}
     return H.render()}
@@ -269,7 +344,7 @@ document.addEventListener('click',e=>{
   if(id==='bclear'){ui.build=null;return H.render()}
   if(t.dataset.pinc||t.dataset.pdec){const c=P&&P.kind==='pay'?P.card:ui.zoom&&ui.zoom.c,cost=P&&P.kind==='pay'?P.cost:costOf(c);
     bump(t.dataset.pinc||t.dataset.pdec,t.dataset.pinc?1:-1,cost,c);return H.render()}
-  if(t.dataset.def&&!e.target.closest('.qty')){ui.zoom={d:def(t.dataset.def)};return H.render()}
+  if(t.dataset.def&&!e.target.closest('.qty')){ui.zoom={d:mdef(t.dataset.def)};return H.render()}
   if(id==='zclose'||id==='zclose2'||(id==='zbg'&&e.target===t)){ui.zoom=null;return H.render()}
   if(id==='zplay'){const c=ui.zoom.c;return resolve({type:'play',c,alloc:allocArr()})}
   if(id==='zabil'){const c=ui.zoom.c;return resolve({type:'abil',c})}
@@ -300,14 +375,13 @@ const hideHov=()=>{hov.className=''};
 document.addEventListener('mouseover',e=>{
   if(!fine.matches)return;
   const t=e.target.closest('[data-uid],[data-def]');if(!t)return hideHov();
-  const c=t.dataset.uid?find(t.dataset.uid):{d:def(t.dataset.def)};
-  if(!c||!c.d||(t.classList.contains('shd')&&!c.up))return hideHov();
+  const c=t.dataset.uid?find(t.dataset.uid):{d:mdef(t.dataset.def)};
+  const cd=c&&(c.d||(M&&mFind(c.uid)&&mcd(c)));
+  if(!cd||(c.d?t.classList.contains('shd')&&!c.up:c.down))return hideHov();
   const r=t.getBoundingClientRect(),left=r.left+r.width/2>innerWidth*.55;
-  hov.innerHTML=`<div class="card ${c.d.type==='Quest'?'wide':''}">${face(c.d)}${imgTag(c.d)}</div>`;
-  hov.className='on '+(left?'l':'r')+(c.d.type==='Quest'?' w':'')});
+  hov.innerHTML=`<div class="card ${cd.type==='Quest'?'wide':''}">${face(cd)}${imgTag(cd)}</div>`;
+  hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')});
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>route()==='table'&&H.render(),120)});
-window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;H.render()});
-H.render();
-}
+window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});

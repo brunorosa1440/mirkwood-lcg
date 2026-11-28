@@ -162,6 +162,22 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
 #hov.w{--ch:min(48vh,420px)}#hov.on{display:block}#hov.r{right:12px}#hov.l{left:12px}
 #hov .card{border-radius:18px;border:2px solid #6b5c47;box-shadow:0 18px 50px #000d;cursor:default}
 #hov .face{font-size:clamp(12px,calc(var(--ch)*.03),17px)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.gold.sm,.ghost.sm{min-height:40px;padding:6px 12px;font-size:15px}
+.toks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;margin:6px 0 4px}
+.trow{display:grid;grid-template-columns:1fr 36px 26px 36px;align-items:center;gap:4px}.trow span{color:var(--mut);font-size:14px}.trow b{text-align:center}
+.trow button{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--pan2);font-size:17px}
+.mvl{margin:12px 0 0;color:var(--mut);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.qd{left:10px;bottom:10px;background:#000c;color:#fff;cursor:pointer;font-size:12px}
+.stepper{padding:2px 4px;gap:4px}.stepper button{width:30px;height:30px;border-radius:7px;border:0;background:#ffffff1a;color:inherit;font-size:18px;line-height:1}
+.phs{display:inline-flex;align-items:center;gap:4px}.phs .ib{min-width:36px;min-height:40px}
+.imp{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.imp label{display:block;color:var(--mut);margin-bottom:6px}
+.imp textarea{width:100%;font:15px/1.4 Figtree,sans-serif;color:var(--ink);background:#0f0d0b;border:1px solid var(--line);border-radius:10px;padding:10px}
+.chk{display:inline-flex!important;align-items:center;gap:8px;margin:0 auto 0 0!important;color:var(--ink)!important}.chk input{width:20px;height:20px}
+.bad{color:#f0a196}.box h3 small{font:500 15px Figtree}
+.tpk{display:block;color:var(--mut);font-size:12px;margin-top:4px;line-height:1.3}
+.tabs{max-width:520px;margin-bottom:14px}
+.indeck{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.indeck span{background:var(--pan2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}
 .rotate{display:none}
 @media (orientation:portrait) and (max-width:820px){
   .need-land .rotate{display:flex;position:fixed;inset:0;z-index:60;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mut);gap:10px}
@@ -175,7 +191,11 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
 <script>
 /*DATA*/
 /*ENGINE*/
+{
 /*UI*/
+/*MANUAL*/
+H.render();
+}
 </script>
 </body>
 </html>
