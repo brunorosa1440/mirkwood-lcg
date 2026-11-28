@@ -155,6 +155,8 @@ button.sc:hover{border-color:var(--gold)}
 .dp{display:grid;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#14110e;min-height:56px}
 .dp small{color:var(--mut)}.dp.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.dp:disabled{opacity:.35;cursor:default}
 .box.sm{width:min(620px,100%)}
+.box.setup{width:min(620px,100%);padding:14px 16px}.box.setup h3{font-size:19px}.box.setup .fields{gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}.box.setup .seg button{min-height:40px;padding:6px;font-size:15px}
+.box.setup .fld label{font-size:14px;margin-bottom:4px}.box.setup p{font-size:14px}.box.setup .dp{min-height:48px;padding:8px 12px;font-size:15px}.box.setup .btns{margin-top:10px}
 .link{background:none;border:0;color:var(--mut);min-height:44px;padding:0 4px;margin-right:auto;font-size:17px}.btns .link+.ghost{margin-left:auto}
 .end{text-align:center;max-width:460px}.end h3{font:700 40px Cinzel,serif}.end.win h3{color:var(--gold)}.end.lose h3{color:#f0a196}.end .btns{justify-content:center}
 pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
@@ -701,7 +703,7 @@ function cardEl(c,o={}){
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',c.committed?'com':'',o.hl?'hl':'',sel?'sel':'',cand&&!sel?'cand':'',focus?'focus':''].join(' ');
   const b=[];
   const ch=G&&isChar(c);
-  if(ch)b.push(`<em class="bd wp" title="Willpower">${I.will}${stat(c,'w')}</em>`);
+  if(ch&&stat(c,'w')!==(d.w||0))b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${stat(c,'w')}</em>`);
   if(G&&isHero(c))b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
@@ -873,16 +875,16 @@ function savedGame(){
 function setupBox(){
   const s=ui.setup;if(!s)return'';
   const seg=(label,key,opts,val)=>`<div class="fld"><label>${label}</label><div class="seg">${opts.map(([v,t,ok])=>`<button class="${v===val?'on':''}" ${ok?`data-${key}="${v}"`:'disabled'}>${t}</button>`).join('')}</div></div>`;
-  if(s.step===0){const g=savedGame();return `<div class="modal"><div class="box sm"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+  if(s.step===0){const g=savedGame();return `<div class="modal"><div class="box sm setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
     <p>A game is in progress: ${esc(g.scen.name)}${g.scen.diff&&g.scen.diff!=='Normal'?' ('+esc(g.scen.diff)+')':''}, round ${Math.max(1,g.round)}, 1 player, ${esc(g.deck)} · ${g.mode==='manual'?'Manual':'Automated'} rules.</p>
     <div class="btns"><button class="link" id="scx2">← Scenarios</button><button class="ghost" id="snew">New game</button><button class="gold" id="scont">Continue</button></div></div></div>`}
   const v=variants(s.scen)||{},canAuto=s.scen===AUTO_SCEN,canManual=!!SC;
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
-    return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+    return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
     <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',0],[3,'3',0],[4,'4',0]],1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
     <p class="muted">${s.rules==='auto'?'Automated rules: only Normal difficulty is automated so far.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
   const my=deckList(),auto=s.rules==='auto';
-  return `<div class="modal"><div class="box"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+  return `<div class="modal"><div class="box setup"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
    <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>{const ok=!auto||k===AUTO_DECK;return `<button class="dp ${s.deck==='s:'+k?'on':''}" data-dp="s:${k}" ${ok?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${ok?'Starter deck':'Not automated'}</small></button>`}).join('')}
    ${my.map((d,i)=>{const ok=!auto||deckAuto(d);return `<button class="dp ${s.deck==='m:'+i?'on':''}" data-dp="m:${i}" ${ok?'':'disabled'}>${esc(d.name)}<small>Custom · ${deckSize(d)} cards${ok?'':' · not automated'}</small></button>`}).join('')}
    ${s.imported?`<button class="dp ${s.deck==='i:0'?'on':''}" data-dp="i:0">${esc(s.imported.name)}<small>Imported · ${deckSize(s.imported)} cards</small></button>`:''}</div>
@@ -929,7 +931,7 @@ let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
 function startManual(sc,deck){ui.setup.starting=true;H.render();
-  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
+  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=true;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
     .catch(()=>{ui.setup.starting=false;ui.setup.msg='Could not load the card data. Check your connection and try again.';ui.setup.msgBad=true;H.render()})}
 function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
 function openZoom(c){ui.zoom={c};if(G&&G.hand.includes(c)&&pending?.kind==='window'&&canPlay(c))ui.alloc=Object.fromEntries(defaultAlloc(c,costOf(c)));H.render()}
@@ -1081,7 +1083,6 @@ function mReveal(k='edeck'){if(!mRefillEnc(k))return mLog('The encounter deck is
 function mShadow(e){if(!mRefillEnc())return;const s=M.z.edeck.shift();s.down=true;e.shadow.push(s);mLog(`Shadow card dealt to ${mN(e)}.`)}
 function mNextStage(){
   const q=M.z.quest[0];
-  if(q&&MC[q.id]&&MC[q.id].length>1&&!q.side){q.side=1;mLog(`Quest flipped to ${mN(q)} ${mcd(q).side||'B'}.`);return}
   if(q){M.z.quest.shift();M.z.victory.push(mclean(q))}
   const n=M.z.questDeck.shift();if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
@@ -1092,7 +1093,7 @@ function mcardEl(c,o={}){
   const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(wz),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
   if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
-  if(inPlay&&d.w!=null)b.push(`<em class="bd wp" title="Willpower">${I.will}${mWP(c)}</em>`);
+  if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&(d.thr!=null||c.mt))b.push(`<em class="bd thr" title="Threat">${I.threat}${mThr(c)}</em>`);
   if(wz==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
@@ -1144,7 +1145,9 @@ function mboard(){
     ${prompt}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${Z.hand.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}`}
+  ${mPileBox()}${mZoomBox()}${ui.mmull?`<div class="modal"><div class="box"><div class="ph2"><h3>Opening hand</h3></div><p>You may take one mulligan: shuffle your hand back into your deck and draw 6 new cards.</p>
+    <div class="pbody"><div class="row wrap picks">${Z.hand.map(c=>mcardEl(c,{zone:'hand'})).join('')}</div></div>
+    <div class="btns"><button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button></div></div></div>`:''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -1155,16 +1158,20 @@ function mZoomBox(){
   const d=mcd(c),w=mWhere(c),zone=w&&w.zone,inPlay=w&&!OUT.includes(zone)&&!w.shadowOf,isHand=zone==='hand'&&!w.host;
   const multi=MC[c.id]&&MC[c.id].length>1;
   const tok=(k,l)=>`<div class="trow"><span>${l}</span><button data-mtok="${k}:-1" aria-label="Less ${l}">−</button><b>${c[k]}</b><button data-mtok="${k}:1" aria-label="More ${l}">+</button></div>`;
-  const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top?':top':''}">${l}</button>`;
-  const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
-    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside'],['hand','Hand']];
+  const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top===2?':shuffle':top?':top':''}">${l}</button>`;
+  const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck and shuffle',2],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
+    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside'],['hand','Hand']];
   const btns=[];
   if(isHand&&isPlayerCard(c)){const t=d.type;
     btns.push(`<div class="pay-wrap">${mPayPanel(c)}<div class="btns"><button class="ghost" data-mplay="free">Play without paying</button><button class="gold" data-mplay="pay" ${(d.cost||0)===Object.values(ui.alloc).reduce((a,b)=>a+b,0)?'':'disabled'}>Play${t==='Attachment'?' and attach':''}</button></div></div>`)}
-  if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(zone)?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(zone)?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${zone==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
-    btns.push(`<div class="toks">${tok('dmg','Damage')}${tok('res','Resources')}${tok('prog','Progress')}${tok('mw','WP')}${tok('ma','ATK')}${tok('md','DEF')}${tok('mt','Threat')}</div>`)}
+  const T=d.type,TOK=T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat'],['res','Resources']]
+    :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['mw','WP'],['ma','ATK'],['md','DEF'],['res','Resources']]
+    :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']];
+  if(zone==='quest'&&!w.host)btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`);
+  else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(zone)?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(zone)?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${zone==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
+    btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
-  if(zone==='quest')btns.push(`<div class="acts"><button class="gold sm" id="m-stage">${!c.side&&multi?'Flip to stage '+(mcdSide(c,1)||'B'):'Next stage'}</button></div>`);
+  if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
   btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==zone||k==='deck'||k==='edeck').map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
@@ -1188,6 +1195,9 @@ function mClick(e,t){
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
+  if(id==='m-keep'){ui.mmull=false;mLog('You keep your opening hand.');mSave();H.render();return true}
+  if(id==='m-mull2'){ui.mmull=false;mAct(()=>{M.z.deck.push(...M.z.hand);M.z.hand=[];shuffle(M.z.deck);M.z.hand=M.z.deck.splice(0,6);mLog('You take a mulligan.')});return true}
+  if(ui.mmull&&t.dataset.uid)return true;
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
   const A={'m-thr-':()=>{M.threat=Math.max(0,M.threat-1)},'m-thr+':()=>{M.threat++},'m-ph-':()=>mPhase(-1),'m-ph+':()=>mPhase(1),
@@ -1209,7 +1219,7 @@ function mClick(e,t){
     if(Z[id]){mAct(Z[id]);if(id==='m-stage')ui.mzoom=null;H.render();return true}
     if(id==='m-att'){ui.mpick={src:c.uid};ui.mzoom=null;H.render();return true}
     if(t.dataset.mtok){const[key,dv]=t.dataset.mtok.split(':');mAct(()=>{c[key]+=+dv;if(['dmg','res','prog'].includes(key))c[key]=Math.max(0,c[key])});return true}
-    if(t.dataset.mmove){const[z2,top]=t.dataset.mmove.split(':');ui.mzoom=null;mAct(()=>mMove(c,z2,!!top));return true}
+    if(t.dataset.mmove){const[z2,how]=t.dataset.mmove.split(':');ui.mzoom=null;mAct(()=>{mMove(c,z2,how==='top');if(how==='shuffle'){shuffle(M.z[z2]);mLog(`${MZ[z2]} shuffled.`)}});return true}
     if(t.dataset.mpinc||t.dataset.mpdec){const u=+(t.dataset.mpinc||t.dataset.mpdec),h=mFind(u),d=t.dataset.mpinc?1:-1,n=(ui.alloc[u]||0)+d,sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
       if(n>=0&&n<=h.res&&sum+d<=(mcd(c).cost||0))ui.alloc[u]=n;H.render();return true}
     if(t.dataset.mplay){const pay=t.dataset.mplay==='pay',t2=mcd(c).type;ui.mzoom=null;

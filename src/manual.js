@@ -61,7 +61,6 @@ function mReveal(k='edeck'){if(!mRefillEnc(k))return mLog('The encounter deck is
 function mShadow(e){if(!mRefillEnc())return;const s=M.z.edeck.shift();s.down=true;e.shadow.push(s);mLog(`Shadow card dealt to ${mN(e)}.`)}
 function mNextStage(){
   const q=M.z.quest[0];
-  if(q&&MC[q.id]&&MC[q.id].length>1&&!q.side){q.side=1;mLog(`Quest flipped to ${mN(q)} ${mcd(q).side||'B'}.`);return}
   if(q){M.z.quest.shift();M.z.victory.push(mclean(q))}
   const n=M.z.questDeck.shift();if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
@@ -72,7 +71,7 @@ function mcardEl(c,o={}){
   const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(wz),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
   if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
-  if(inPlay&&d.w!=null)b.push(`<em class="bd wp" title="Willpower">${I.will}${mWP(c)}</em>`);
+  if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&(d.thr!=null||c.mt))b.push(`<em class="bd thr" title="Threat">${I.threat}${mThr(c)}</em>`);
   if(wz==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
@@ -124,7 +123,9 @@ function mboard(){
     ${prompt}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${Z.hand.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}`}
+  ${mPileBox()}${mZoomBox()}${ui.mmull?`<div class="modal"><div class="box"><div class="ph2"><h3>Opening hand</h3></div><p>You may take one mulligan: shuffle your hand back into your deck and draw 6 new cards.</p>
+    <div class="pbody"><div class="row wrap picks">${Z.hand.map(c=>mcardEl(c,{zone:'hand'})).join('')}</div></div>
+    <div class="btns"><button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button></div></div></div>`:''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -135,16 +136,20 @@ function mZoomBox(){
   const d=mcd(c),w=mWhere(c),zone=w&&w.zone,inPlay=w&&!OUT.includes(zone)&&!w.shadowOf,isHand=zone==='hand'&&!w.host;
   const multi=MC[c.id]&&MC[c.id].length>1;
   const tok=(k,l)=>`<div class="trow"><span>${l}</span><button data-mtok="${k}:-1" aria-label="Less ${l}">−</button><b>${c[k]}</b><button data-mtok="${k}:1" aria-label="More ${l}">+</button></div>`;
-  const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top?':top':''}">${l}</button>`;
-  const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
-    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside'],['hand','Hand']];
+  const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top===2?':shuffle':top?':top':''}">${l}</button>`;
+  const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck and shuffle',2],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
+    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside'],['hand','Hand']];
   const btns=[];
   if(isHand&&isPlayerCard(c)){const t=d.type;
     btns.push(`<div class="pay-wrap">${mPayPanel(c)}<div class="btns"><button class="ghost" data-mplay="free">Play without paying</button><button class="gold" data-mplay="pay" ${(d.cost||0)===Object.values(ui.alloc).reduce((a,b)=>a+b,0)?'':'disabled'}>Play${t==='Attachment'?' and attach':''}</button></div></div>`)}
-  if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(zone)?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(zone)?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${zone==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
-    btns.push(`<div class="toks">${tok('dmg','Damage')}${tok('res','Resources')}${tok('prog','Progress')}${tok('mw','WP')}${tok('ma','ATK')}${tok('md','DEF')}${tok('mt','Threat')}</div>`)}
+  const T=d.type,TOK=T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat'],['res','Resources']]
+    :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['mw','WP'],['ma','ATK'],['md','DEF'],['res','Resources']]
+    :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']];
+  if(zone==='quest'&&!w.host)btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`);
+  else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(zone)?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(zone)?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${zone==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
+    btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
-  if(zone==='quest')btns.push(`<div class="acts"><button class="gold sm" id="m-stage">${!c.side&&multi?'Flip to stage '+(mcdSide(c,1)||'B'):'Next stage'}</button></div>`);
+  if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
   btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==zone||k==='deck'||k==='edeck').map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
@@ -168,6 +173,9 @@ function mClick(e,t){
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
+  if(id==='m-keep'){ui.mmull=false;mLog('You keep your opening hand.');mSave();H.render();return true}
+  if(id==='m-mull2'){ui.mmull=false;mAct(()=>{M.z.deck.push(...M.z.hand);M.z.hand=[];shuffle(M.z.deck);M.z.hand=M.z.deck.splice(0,6);mLog('You take a mulligan.')});return true}
+  if(ui.mmull&&t.dataset.uid)return true;
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
   const A={'m-thr-':()=>{M.threat=Math.max(0,M.threat-1)},'m-thr+':()=>{M.threat++},'m-ph-':()=>mPhase(-1),'m-ph+':()=>mPhase(1),
@@ -189,7 +197,7 @@ function mClick(e,t){
     if(Z[id]){mAct(Z[id]);if(id==='m-stage')ui.mzoom=null;H.render();return true}
     if(id==='m-att'){ui.mpick={src:c.uid};ui.mzoom=null;H.render();return true}
     if(t.dataset.mtok){const[key,dv]=t.dataset.mtok.split(':');mAct(()=>{c[key]+=+dv;if(['dmg','res','prog'].includes(key))c[key]=Math.max(0,c[key])});return true}
-    if(t.dataset.mmove){const[z2,top]=t.dataset.mmove.split(':');ui.mzoom=null;mAct(()=>mMove(c,z2,!!top));return true}
+    if(t.dataset.mmove){const[z2,how]=t.dataset.mmove.split(':');ui.mzoom=null;mAct(()=>{mMove(c,z2,how==='top');if(how==='shuffle'){shuffle(M.z[z2]);mLog(`${MZ[z2]} shuffled.`)}});return true}
     if(t.dataset.mpinc||t.dataset.mpdec){const u=+(t.dataset.mpinc||t.dataset.mpdec),h=mFind(u),d=t.dataset.mpinc?1:-1,n=(ui.alloc[u]||0)+d,sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
       if(n>=0&&n<=h.res&&sum+d<=(mcd(c).cost||0))ui.alloc[u]=n;H.render();return true}
     if(t.dataset.mplay){const pay=t.dataset.mplay==='pay',t2=mcd(c).type;ui.mzoom=null;

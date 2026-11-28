@@ -69,7 +69,7 @@ function cardEl(c,o={}){
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',c.committed?'com':'',o.hl?'hl':'',sel?'sel':'',cand&&!sel?'cand':'',focus?'focus':''].join(' ');
   const b=[];
   const ch=G&&isChar(c);
-  if(ch)b.push(`<em class="bd wp" title="Willpower">${I.will}${stat(c,'w')}</em>`);
+  if(ch&&stat(c,'w')!==(d.w||0))b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${stat(c,'w')}</em>`);
   if(G&&isHero(c))b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
@@ -241,16 +241,16 @@ function savedGame(){
 function setupBox(){
   const s=ui.setup;if(!s)return'';
   const seg=(label,key,opts,val)=>`<div class="fld"><label>${label}</label><div class="seg">${opts.map(([v,t,ok])=>`<button class="${v===val?'on':''}" ${ok?`data-${key}="${v}"`:'disabled'}>${t}</button>`).join('')}</div></div>`;
-  if(s.step===0){const g=savedGame();return `<div class="modal"><div class="box sm"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+  if(s.step===0){const g=savedGame();return `<div class="modal"><div class="box sm setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
     <p>A game is in progress: ${esc(g.scen.name)}${g.scen.diff&&g.scen.diff!=='Normal'?' ('+esc(g.scen.diff)+')':''}, round ${Math.max(1,g.round)}, 1 player, ${esc(g.deck)} · ${g.mode==='manual'?'Manual':'Automated'} rules.</p>
     <div class="btns"><button class="link" id="scx2">← Scenarios</button><button class="ghost" id="snew">New game</button><button class="gold" id="scont">Continue</button></div></div></div>`}
   const v=variants(s.scen)||{},canAuto=s.scen===AUTO_SCEN,canManual=!!SC;
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
-    return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+    return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
     <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',0],[3,'3',0],[4,'4',0]],1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
     <p class="muted">${s.rules==='auto'?'Automated rules: only Normal difficulty is automated so far.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
   const my=deckList(),auto=s.rules==='auto';
-  return `<div class="modal"><div class="box"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+  return `<div class="modal"><div class="box setup"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
    <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>{const ok=!auto||k===AUTO_DECK;return `<button class="dp ${s.deck==='s:'+k?'on':''}" data-dp="s:${k}" ${ok?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${ok?'Starter deck':'Not automated'}</small></button>`}).join('')}
    ${my.map((d,i)=>{const ok=!auto||deckAuto(d);return `<button class="dp ${s.deck==='m:'+i?'on':''}" data-dp="m:${i}" ${ok?'':'disabled'}>${esc(d.name)}<small>Custom · ${deckSize(d)} cards${ok?'':' · not automated'}</small></button>`}).join('')}
    ${s.imported?`<button class="dp ${s.deck==='i:0'?'on':''}" data-dp="i:0">${esc(s.imported.name)}<small>Imported · ${deckSize(s.imported)} cards</small></button>`:''}</div>
@@ -297,7 +297,7 @@ let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
 function startManual(sc,deck){ui.setup.starting=true;H.render();
-  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
+  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=true;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
     .catch(()=>{ui.setup.starting=false;ui.setup.msg='Could not load the card data. Check your connection and try again.';ui.setup.msgBad=true;H.render()})}
 function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
 function openZoom(c){ui.zoom={c};if(G&&G.hand.includes(c)&&pending?.kind==='window'&&canPlay(c))ui.alloc=Object.fromEntries(defaultAlloc(c,costOf(c)));H.render()}
