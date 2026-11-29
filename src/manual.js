@@ -107,7 +107,7 @@ function mcardEl(c,o={}){
   const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
-  return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}

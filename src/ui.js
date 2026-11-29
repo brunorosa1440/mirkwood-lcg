@@ -81,7 +81,7 @@ function face(d){
   return `<div class="face" style="--sc:${col}"><b class="nm">${d.unique?'◆ ':''}${esc(d.name)}</b><i class="ty">${esc(TYPE_LABEL(d))}${d.sphere?' · '+esc(d.sphere):''}</i>
   <div class="st">${st.map(([l,v])=>`<span><small>${l}</small>${v}</span>`).join('')}</div>
   ${d.traits?.length?`<i class="tr">${esc(d.traits.join('. '))}.</i>`:''}<p class="tx">${esc(icon([d.kw,d.text].filter(Boolean).join(' ')))}</p>${d.shadow?`<p class="tx sh">${esc(icon(d.shadow))}</p>`:''}</div>`}
-const imgTag=d=>`<img src="${IMGBASE+d.img}" alt="" loading="lazy" onerror="this.remove()">`;
+const imgTag=d=>`<img src="${IMGBASE+d.img}" alt="" decoding="async" onerror="this.remove()">`;
 const backTag=k=>`<div class="back ${k}"><span>${k==='encounter'?'Encounter':'Player'}</span><img src="${BACKS[k]}" alt="" onerror="this.remove()"></div>`;
 function cardEl(c,o={}){
   const d=c.d,P=pending,inl=P&&P.kind==='pick'&&P.inline;
@@ -99,7 +99,7 @@ function cardEl(c,o={}){
   if(o.note)b.push(`<em class="bd note">${esc(o.note)}</em>`);
   const att=(c.att||[]).map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(N(a))}</b>${imgTag(a.d)}</div>`).join('');
   const sh=(c.shadow||[]).map(s=>`<div class="shd" data-uid="${s.uid}">${s.up?`<b>${esc(N(s))}</b>${imgTag(s.d)}`:backTag('encounter')}</div>`).join('');
-  return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''} ${G&&isHero(c)?'hero':''}" style="--n:${(c.att||[]).length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''} ${G&&isHero(c)?'hero':''}" style="--n:${(c.att||[]).length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function pile(list,k,label){return `<div class="pile" data-pile="${label}">${list.length?(k==='up'?cardEl(list[list.length-1]):backTag(k)):'<div class="empty"></div>'}<em class="bd cnt">${list.length}</em></div>`}
 function allInst(){if(!G)return[];const z=[...G.heroes,...G.allies,...G.hand,...G.staging,...G.engaged,...G.discard,...G.ediscard,...G.victory,G.active,G.quest].filter(Boolean);
   for(const c of[...z])z.push(...(c.att||[]),...(c.shadow||[]));if(pending?.cands)z.push(...pending.cands);if(pending?.card)z.push(pending.card);if(pending?.cards)z.push(...pending.cards);return z}
@@ -303,12 +303,33 @@ async function importDeck(txt){
   if(!rows.length)throw new Error('No cards found. Paste a RingsDB link or lines such as "3x Gandalf (Core Set)".');
   return toDeck(name,rows)}
 
+// update the page in place so card images that are already shown are kept (no reload, no flicker)
+const keyOf=n=>n.nodeType===1?(n.getAttribute('data-k')||n.getAttribute('data-uid')||n.id||null):null;
+function patchChildren(a,b){
+  const old=[...a.childNodes],byKey=new Map();for(const n of old){const k=keyOf(n);if(k&&!byKey.has(k))byKey.set(n.nodeName+'#'+k,n)}
+  const used=new Set();let i=0;
+  for(const nb of[...b.childNodes]){
+    const k=keyOf(nb);let na=k?byKey.get(nb.nodeName+'#'+k):null;
+    if(na&&used.has(na))na=null;
+    if(!na){const c=a.childNodes[i];if(c&&!used.has(c)&&!keyOf(c)&&!k&&c.nodeName===nb.nodeName)na=c}
+    if(na){used.add(na);if(a.childNodes[i]!==na)a.insertBefore(na,a.childNodes[i]||null);patchNode(na,nb)}
+    else{a.insertBefore(nb,a.childNodes[i]||null);used.add(nb)}
+    i++}
+  while(a.childNodes.length>i)a.removeChild(a.lastChild)}
+function patchNode(a,b){
+  if(a.nodeType===3||a.nodeType===8){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  for(const at of[...a.attributes])if(!b.hasAttribute(at.name))a.removeAttribute(at.name);
+  for(const at of[...b.attributes])if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
+  if((a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&document.activeElement!==a&&a.value!==b.value)a.value=b.value;
+  if(a.tagName==='INPUT'&&a.type==='checkbox')a.checked=b.hasAttribute('checked');
+  patchChildren(a,b)}
+function patchHTML(el,html){const t=document.createElement('template');t.innerHTML=html;patchChildren(el,t.content)}
 H.render=function(){
   const r=route(),app=$('#app');
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  app.innerHTML=(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox);
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox));
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
