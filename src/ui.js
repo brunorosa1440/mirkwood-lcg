@@ -248,8 +248,8 @@ function setupBox(){
   const v=variants(s.scen)||{},canAuto=s.scen===AUTO_SCEN,canManual=!!SC;
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
     return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',s.rules==='manual'],[3,'3',0],[4,'4',0]],s.rules==='manual'?s.pl||1:1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
-    <p class="muted">${s.rules==='auto'?'Automated rules: only Normal difficulty is automated so far.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
+    <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',canManual],[3,'3',0],[4,'4',0]],s.rules==='manual'?s.pl||1:1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
+    <p class="muted">${s.rules==='auto'?'Automated rules: 1 player and Normal difficulty only. Choose 2 players to switch to Manual.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
   const my=deckList(),auto=s.rules==='auto',two=!auto&&s.pl===2,slot=two?s.slot||1:1,cur=slot===2?s.deck2:s.deck;
   const dname=v=>{if(!v)return'not chosen';const[k,x]=v.split(':');return k==='s'?STARTERS[x].name:k==='i'?(s.imps||[])[+x]?.name:deckList()[+x]?.name};
   return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${two?'Choose the decks':'Choose your deck'}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
@@ -311,9 +311,9 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],[data-mpile],.pile,#zbg');if(!t)return;
   const id=t.id,P=pending;
   if(route()==='table'&&ui.mode==='manual'&&M&&mClick(e,t))return;
-  if(t.dataset.rules){ui.setup.rules=t.dataset.rules;if(t.dataset.rules==='auto')ui.setup.diff='Normal';ui.setup.deck=t.dataset.rules==='auto'?'s:'+AUTO_DECK:ui.setup.deck;return H.render()}
+  if(t.dataset.rules){ui.setup.rules=t.dataset.rules;if(t.dataset.rules==='auto')ui.setup.pl=1;if(t.dataset.rules==='auto')ui.setup.diff='Normal';ui.setup.deck=t.dataset.rules==='auto'?'s:'+AUTO_DECK:ui.setup.deck;return H.render()}
   if(t.dataset.diff){ui.setup.diff=t.dataset.diff;return H.render()}
-  if(t.dataset.pl){ui.setup.pl=+t.dataset.pl;return H.render()}
+  if(t.dataset.pl){ui.setup.pl=+t.dataset.pl;if(ui.setup.pl===2)ui.setup.rules='manual';return H.render()}
   if(t.dataset.slot){ui.setup.slot=+t.dataset.slot;return H.render()}
   if(id==='rdbload'){const s=ui.setup;s.rdb=(document.getElementById('rdb')||{}).value||'';s.rdbSave=!!(document.getElementById('rdbsave')||{}).checked;s.loading=true;s.msg='';H.render();
     importDeck(s.rdb).then(d=>{s.loading=false;if(!d.heroes.length&&!d.cards.length)throw new Error('None of those cards were found.');
