@@ -300,9 +300,9 @@ let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
 function startManual(sc,deck){ui.setup.starting=true;H.render();
-  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=1;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
+  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=1;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render();setTimeout(cacheGameImages,1500)})
     .catch(()=>{ui.setup.starting=false;ui.setup.msg='Could not load the card data. Check your connection and try again.';ui.setup.msgBad=true;H.render()})}
-function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
+function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame();setTimeout(cacheGameImages,1500)}
 function openZoom(c){ui.zoom={c};if(G&&G.hand.includes(c)&&pending?.kind==='window'&&canPlay(c))ui.alloc=Object.fromEntries(defaultAlloc(c,costOf(c)));H.render()}
 function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return;const n=(ui.alloc[uid]||0)+d;if(n<0||n>h.res||allocSum()+d>cost)return;ui.alloc[uid]=n}
 
@@ -327,7 +327,7 @@ document.addEventListener('click',e=>{
   if(id==='snew'){ui.setup.step=1;return H.render()}
   if(id==='scont'){const g=savedGame();ui.setup=null;
     if(g&&g.live){ui.mode=g.mode;location.hash='table';return H.render()}
-    if(g&&g.mode==='manual'){needCards().then(()=>{M=g.save;for(const k in MZ)if(!M.z[k])M.z[k]=[];M.np=M.np||1;M.ap=M.ap||1;M.first=M.first||1;M.threat2=M.threat2||0;UID=Math.max(0,...mAll().map(c=>c.uid))+1;MH=[];ui.mode='manual';ui.mpick=null;ui.mzoom=null;ui.hand=false;location.hash='table';H.render()});return}
+    if(g&&g.mode==='manual'){needCards().then(()=>{M=g.save;for(const k in MZ)if(!M.z[k])M.z[k]=[];M.np=M.np||1;M.ap=M.ap||1;M.first=M.first||1;M.threat2=M.threat2||0;UID=Math.max(0,...mAll().map(c=>c.uid))+1;MH=[];ui.mode='manual';ui.mpick=null;ui.mzoom=null;ui.hand=false;location.hash='table';H.render();setTimeout(cacheGameImages,1500)});return}
     ui.mode='auto';
     if(g&&g.save){lastDeck=g.save.deck;try{loadState(g.save.state)}catch(err){clearSave();ui.setup={step:1,scen:AUTO_SCEN,deck:'s:'+AUTO_DECK};return H.render()}
       pending=null;ui.hand=false;ui.log=false;location.hash='table';H.render();runGame(true)}
@@ -402,3 +402,18 @@ window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckVie
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
+
+// offline: register the service worker and save the images of the game being played
+const offline={ready:false};
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){
+  try{navigator.serviceWorker.register('sw.js').then(()=>{offline.ready=true}).catch(()=>{});
+    navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='images-cached'&&e.data.n){offline.msg=`${e.data.total} card images saved for offline play.`}})}catch(e){}}
+function cacheGameImages(){
+  try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;
+    const ids=new Set();
+    if(ui.mode==='manual'&&M)for(const c of mAll())ids.add(c.id+'|'+(c.side||0)+'|'+(MC&&MC[c.id]?MC[c.id].length:1));
+    else if(G)for(const c of[...G.heroes,...G.allies,...G.hand,...G.deck,...G.edeck,...G.staging])ids.add(c.id+'|0|'+(Array.isArray(CARDS[c.id])?CARDS[c.id].length:1));
+    const urls=new Set(Object.values(BACKS));
+    for(const k of ids){const[id,,n]=k.split('|');for(let s=0;s<+n;s++){const d=mdef(id,s);if(d&&d.img)urls.add(IMGBASE+d.img)}}
+    if(ui.mode!=='manual')for(const[id]of PTM){const x=CARDS[id];for(const d of(Array.isArray(x)?x:[x]))if(d&&d.img)urls.add(IMGBASE+d.img)}
+    sw.postMessage({type:'cache-images',urls:[...urls]})}catch(e){}}
