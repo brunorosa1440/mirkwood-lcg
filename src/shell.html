@@ -81,11 +81,16 @@ button.sc:hover{border-color:var(--gold)}
 .face .tr{font-weight:600;font-style:italic}.face .tx{margin:0;overflow:hidden;flex:1}.face .sh{color:#6b2018;font-style:italic}
 .card.hl{box-shadow:0 0 0 3px var(--gold),0 0 18px #d9b65f88}
 .card.sel{box-shadow:0 0 0 4px var(--blu),0 0 18px #3a90cc99;transform:translateY(-4px)}
-.slot{position:relative;flex:none;padding-top:calc(var(--n)*14px);display:flex;align-items:flex-end}
+.slot{position:relative;flex:none;padding-right:calc(var(--n)*16px);display:flex;align-items:flex-end}
+.slot>.card{z-index:2}
 .slot.exh{width:var(--ch);justify-content:center}.slot.exh>.card{transform:rotate(90deg)}
-.slot.exh>.card .bd{transform:rotate(-90deg)}.slot.exh>.card .res{transform:translateX(-50%) rotate(-90deg)}
+.slot.exh>.card .bd{transform:rotate(-90deg)}.slot.exh>.card .attb{transform:translate(-50%,-50%) rotate(-90deg)}.slot.exh>.card .res{transform:translateX(-50%) rotate(-90deg)}
 .slot.exh.wide{width:calc(var(--ch)*1.4)}
-.att{position:absolute;left:calc(var(--i)*8px);top:calc(var(--i)*14px);width:var(--cw);height:calc(var(--ch)*.5);border-radius:6px;overflow:hidden;background:#3a3227;border:1px solid #6b5c47;font-size:10px;padding:2px 5px;cursor:pointer}
+.att{position:absolute;bottom:0;left:calc(var(--i)*16px);z-index:1;width:var(--cw);height:var(--ch);border-radius:calc(var(--ch)*.05);overflow:hidden;background:linear-gradient(90deg,#3a3227,#5b4a35);border:1px solid var(--gold);font-size:10px;padding:4px 6px;cursor:pointer;box-shadow:-2px 0 6px #000a}
+.att b{display:none}.att img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot.exh .att{bottom:calc((var(--ch) - var(--cw))/2)}
+.attb{left:50%;top:50%;transform:translate(-50%,-50%);background:#16120fe6;color:var(--gold);border:1px solid var(--gold);font-size:11px}
+.attl{--ch:min(150px,30dvh);--cw:calc(var(--ch)*.716);gap:10px;margin:4px 0 8px}.attl .card{width:var(--cw);height:var(--ch)}.hostl{display:flex;align-items:center;gap:10px;margin:6px 0}
 .att b{position:relative;z-index:1;text-shadow:0 1px 2px #000}.att img{position:absolute;inset:0;width:100%;height:auto}
 .att .ax{position:absolute;right:3px;top:2px;z-index:2;font-size:9px;color:var(--gold)}
 .shd{width:calc(var(--cw)*.55);height:calc(var(--ch)*.55);border-radius:6px;overflow:hidden;margin-left:-10px;align-self:flex-start;position:relative;border:1px solid #6d2a22;background:#3a1714;font-size:9px;padding:3px;cursor:pointer}

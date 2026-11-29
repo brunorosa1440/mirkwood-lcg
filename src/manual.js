@@ -101,9 +101,10 @@ function mcardEl(c,o={}){
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
   if(c.com)b.push('<em class="bd com">Quest</em>');
+  if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
   const mods=[c.ma&&`${c.ma>0?'+':''}${c.ma} ATK`,c.md&&`${c.md>0?'+':''}${c.md} DEF`,wz!=='staging'&&c.mt&&`${c.mt>0?'+':''}${c.mt} threat`].filter(Boolean);
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
-  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(mN(a))}</b>${imgTag(mcd(a))}</div>`).join('');
+  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
   return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
@@ -175,6 +176,8 @@ function mZoomBox(){
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
   if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}${(M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest')?'<button class="ghost sm" id="m-pstage">Previous stage</button>':''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
+  if(c.att.length)btns.push(`<p class="mvl">Attached cards · tap one for its options</p><div class="row wrap attl">${c.att.map(a=>`<div class="card ${a.exh?'dim':''}" data-uid="${a.uid}">${face(mcd(a))}${imgTag(mcd(a))}${a.exh?'<em class="bd note">exhausted</em>':''}</div>`).join('')}</div>`);
+  if(w&&w.host)btns.push(`<div class="hostl"><span class="muted">Attached to</span><button class="ghost sm" data-uid="${w.host.uid}">${esc(mN(w.host))}</button></div>`);
   btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==base(zone)||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}

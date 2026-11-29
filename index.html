@@ -81,11 +81,16 @@ button.sc:hover{border-color:var(--gold)}
 .face .tr{font-weight:600;font-style:italic}.face .tx{margin:0;overflow:hidden;flex:1}.face .sh{color:#6b2018;font-style:italic}
 .card.hl{box-shadow:0 0 0 3px var(--gold),0 0 18px #d9b65f88}
 .card.sel{box-shadow:0 0 0 4px var(--blu),0 0 18px #3a90cc99;transform:translateY(-4px)}
-.slot{position:relative;flex:none;padding-top:calc(var(--n)*14px);display:flex;align-items:flex-end}
+.slot{position:relative;flex:none;padding-right:calc(var(--n)*16px);display:flex;align-items:flex-end}
+.slot>.card{z-index:2}
 .slot.exh{width:var(--ch);justify-content:center}.slot.exh>.card{transform:rotate(90deg)}
-.slot.exh>.card .bd{transform:rotate(-90deg)}.slot.exh>.card .res{transform:translateX(-50%) rotate(-90deg)}
+.slot.exh>.card .bd{transform:rotate(-90deg)}.slot.exh>.card .attb{transform:translate(-50%,-50%) rotate(-90deg)}.slot.exh>.card .res{transform:translateX(-50%) rotate(-90deg)}
 .slot.exh.wide{width:calc(var(--ch)*1.4)}
-.att{position:absolute;left:calc(var(--i)*8px);top:calc(var(--i)*14px);width:var(--cw);height:calc(var(--ch)*.5);border-radius:6px;overflow:hidden;background:#3a3227;border:1px solid #6b5c47;font-size:10px;padding:2px 5px;cursor:pointer}
+.att{position:absolute;bottom:0;left:calc(var(--i)*16px);z-index:1;width:var(--cw);height:var(--ch);border-radius:calc(var(--ch)*.05);overflow:hidden;background:linear-gradient(90deg,#3a3227,#5b4a35);border:1px solid var(--gold);font-size:10px;padding:4px 6px;cursor:pointer;box-shadow:-2px 0 6px #000a}
+.att b{display:none}.att img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot.exh .att{bottom:calc((var(--ch) - var(--cw))/2)}
+.attb{left:50%;top:50%;transform:translate(-50%,-50%);background:#16120fe6;color:var(--gold);border:1px solid var(--gold);font-size:11px}
+.attl{--ch:min(150px,30dvh);--cw:calc(var(--ch)*.716);gap:10px;margin:4px 0 8px}.attl .card{width:var(--cw);height:var(--ch)}.hostl{display:flex;align-items:center;gap:10px;margin:6px 0}
 .att b{position:relative;z-index:1;text-shadow:0 1px 2px #000}.att img{position:absolute;inset:0;width:100%;height:auto}
 .att .ax{position:absolute;right:3px;top:2px;z-index:2;font-size:9px;color:var(--gold)}
 .shd{width:calc(var(--cw)*.55);height:calc(var(--ch)*.55);border-radius:6px;overflow:hidden;margin-left:-10px;align-self:flex-start;position:relative;border:1px solid #6d2a22;background:#3a1714;font-size:9px;padding:3px;cursor:pointer}
@@ -774,7 +779,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.11.29-0050</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.11.29-0059</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1092,7 +1097,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.11.29-0050';
+{const VER='2026.11.29-0059';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1215,9 +1220,10 @@ function mcardEl(c,o={}){
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
   if(c.com)b.push('<em class="bd com">Quest</em>');
+  if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
   const mods=[c.ma&&`${c.ma>0?'+':''}${c.ma} ATK`,c.md&&`${c.md>0?'+':''}${c.md} DEF`,wz!=='staging'&&c.mt&&`${c.mt>0?'+':''}${c.mt} threat`].filter(Boolean);
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
-  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(mN(a))}</b>${imgTag(mcd(a))}</div>`).join('');
+  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
   return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
@@ -1289,6 +1295,8 @@ function mZoomBox(){
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
   if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}${(M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest')?'<button class="ghost sm" id="m-pstage">Previous stage</button>':''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
+  if(c.att.length)btns.push(`<p class="mvl">Attached cards · tap one for its options</p><div class="row wrap attl">${c.att.map(a=>`<div class="card ${a.exh?'dim':''}" data-uid="${a.uid}">${face(mcd(a))}${imgTag(mcd(a))}${a.exh?'<em class="bd note">exhausted</em>':''}</div>`).join('')}</div>`);
+  if(w&&w.host)btns.push(`<div class="hostl"><span class="muted">Attached to</span><button class="ghost sm" data-uid="${w.host.uid}">${esc(mN(w.host))}</button></div>`);
   btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==base(zone)||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
