@@ -12,7 +12,7 @@
    PICTURE: the board itself, with official card art when the image host is reachable, printed card faces otherwise
    COLOUR and TYPE: near-black table, warm brown panels, one gold accent; sphere colours only on cards; Cinzel for card names, Figtree for UI
    LAYOUT: menu pages as a single column of accordions; the board as three ruled rows filling a landscape screen */
-:root{color-scheme:dark;--bg:#0b0a09;--pan:#1d1915;--pan2:#26211b;--line:#3b332a;--ink:#efe8dc;--mut:#a59a8a;--gold:#d9b65f;--red:#b8392f;--grn:#3f9450;--blu:#3a90cc;
+:root{color-scheme:dark;--p1:#4aa3e8;--p2:#e0533f;--bg:#0b0a09;--pan:#1d1915;--pan2:#26211b;--line:#3b332a;--ink:#efe8dc;--mut:#a59a8a;--gold:#d9b65f;--red:#b8392f;--grn:#3f9450;--blu:#3a90cc;
   --sx:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));--ch:clamp(64px,calc((100dvh - 74px - env(safe-area-inset-bottom) - env(safe-area-inset-top))/3 - 18px),230px);--cw:calc(var(--ch)*.716)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -183,6 +183,11 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
 .tabs{max-width:520px;margin-bottom:14px}
 .indeck{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.indeck span{background:var(--pan2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}
 #newver{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:var(--gold);color:#1b1408;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 8px 24px #000a;min-height:44px}
+.card.o1{outline:2px solid var(--p1);outline-offset:1px}.card.o2{outline:2px solid var(--p2);outline-offset:1px}
+.zone.p1{border-color:var(--p1)}.zone.p2{border-color:var(--p2)}.zone.p1>label{color:var(--p1);border-color:var(--p1)}.zone.p2>label{color:var(--p2);border-color:var(--p2)}
+.chip.p1{border-color:var(--p1);box-shadow:inset 0 0 0 1px var(--p1)}.chip.p2{border-color:var(--p2);box-shadow:inset 0 0 0 1px var(--p2)}.chip .pn1{font-size:13px;margin-right:2px}
+.chip.p1 .pn1{color:var(--p1)}.chip.p2 .pn1{color:var(--p2)}.chip.other{opacity:.75;font-size:16px;min-height:40px;cursor:pointer}
+.ptabs{margin-bottom:12px}.ptabs button{display:grid;line-height:1.2}.ptabs small{font-size:12px;color:var(--mut);font-weight:500}.ptabs .p1.on{box-shadow:inset 0 -3px 0 var(--p1)}.ptabs .p2.on{box-shadow:inset 0 -3px 0 var(--p2)}
 .rotate{display:none}.upright{display:none}
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
   #app:not(.need-land) .upright{display:flex;position:fixed;inset:0;z-index:60;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mut);gap:10px}

@@ -1,8 +1,9 @@
 // ===== Manual mode: a free table, the player moves everything =====
 let M=null;
-const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Second encounter deck',ediscard:'Encounter discard',staging:'Staging area',active:'Active location',engaged:'Engaged',heroes:'Heroes',play:'Play area',hand:'Hand',deck:'Deck',discard:'Discard',victory:'Victory display',setAside:'Set aside'};
+const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Second encounter deck',ediscard:'Encounter discard',staging:'Staging area',active:'Active location',engaged:'Engaged',heroes:'Heroes',play:'Play area',hand:'Hand',deck:'Deck',discard:'Discard',hand2:'Hand (P2)',deck2:'Deck (P2)',discard2:'Discard (P2)',victory:'Victory display',setAside:'Set aside'};
+const PZ=(b,p)=>p===2?b+'2':b,own=c=>c.o||1,base=k=>({hand2:'hand',deck2:'deck',discard2:'discard'}[k]||k);
 const MPH=['Resource','Planning','Quest','Travel','Encounter','Combat','Refresh'];
-const OUT=['hand','deck','discard','edeck','edeck2','ediscard','victory','setAside','questDeck']; // tokens are cleared when a card goes here
+const OUT=['hand','deck','discard','hand2','deck2','discard2','edeck','edeck2','ediscard','victory','setAside','questDeck']; // tokens are cleared when a card goes here
 const mcd=c=>mdef(c.id,c.side||0);
 const mN=c=>mcd(c).name;
 const mk2=(id,side=0)=>({uid:UID++,id,side,exh:false,dmg:0,res:0,prog:0,mw:0,ma:0,md:0,mt:0,att:[],shadow:[],down:false,com:false});
@@ -19,24 +20,31 @@ const mStagingThreat=()=>M.z.staging.filter(c=>!c.down).reduce((t,c)=>t+mThr(c),
 const mCommitted=()=>[...M.z.heroes,...M.z.play].filter(c=>c.com).reduce((t,c)=>t+mWP(c),0);
 
 // ---------- setup ----------
-function mNew(sc,deck){
+function mNew(sc,decks){
+  if(!Array.isArray(decks))decks=[decks];
   UID=1;
-  M={mode:'manual',scen:{name:sc.name,diff:sc.diff,k:sc.k},deckName:deck.name,threat:0,round:0,phase:'Setup',log:[],
+  M={mode:'manual',scen:{name:sc.name,diff:sc.diff,k:sc.k},deckName:decks.map(d=>d.name).join(' + '),np:decks.length,ap:1,first:1,threat:0,threat2:0,round:0,phase:'Setup',log:[],
      z:Object.fromEntries(Object.keys(MZ).map(k=>[k,[]]))};
   const put={QuestDeck:'questDeck',EncounterDeck:'edeck',EncounterDeck2:'edeck2',EncounterDeck3:'edeck2',StagingArea:'staging',ActiveLocation:'active',SetAside:'setAside',QuestDeck2:'setAside',Map:'setAside',Boons:'setAside'};
   for(const[g,list]of Object.entries(sc.g))for(const[id,q]of list)for(let i=0;i<q;i++){
     const c=mk2(id);
-    if(g==='player1Play1'){(mdef(id).type==='Hero'?M.z.heroes:M.z.play).push(c);continue}
+    if(g==='player1Play1'){c.o=1;(mdef(id).type==='Hero'?M.z.heroes:M.z.play).push(c);continue}
     (M.z[put[g]||'setAside']).push(c)}
   if(M.z.questDeck.length)M.z.quest.push(M.z.questDeck.shift());
   shuffle(M.z.edeck);shuffle(M.z.edeck2);
-  for(const id of deck.heroes)M.z.heroes.push(mk2(id));
-  for(const[id,q]of deck.cards)for(let i=0;i<q;i++)M.z.deck.push(mk2(id));
-  shuffle(M.z.deck);
-  M.threat=M.z.heroes.filter(c=>mcd(c).type==='Hero').reduce((t,c)=>t+(mcd(c).cost||0),0);
-  M.z.hand=M.z.deck.splice(0,6);
-  mLog(`${sc.name}${sc.diff!=='Normal'?' ('+sc.diff+')':''} with ${deck.name}. Starting threat ${M.threat}. Do the quest card's setup by hand.`);
+  decks.forEach((deck,i)=>{const p=i+1,dk=PZ('deck',p);
+    for(const id of deck.heroes){const c=mk2(id);c.o=p;M.z.heroes.push(c)}
+    for(const[id,q]of deck.cards)for(let n=0;n<q;n++){const c=mk2(id);c.o=p;M.z[dk].push(c)}
+    shuffle(M.z[dk]);
+    const t=M.z.heroes.filter(c=>own(c)===p&&mcd(c).type==='Hero').reduce((a,c)=>a+(mcd(c).cost||0),0);
+    if(p===1)M.threat=t;else M.threat2=t;
+    M.z[PZ('hand',p)]=M.z[dk].splice(0,6)});
+  mLog(`${sc.name}${sc.diff!=='Normal'?' ('+sc.diff+')':''} with ${M.deckName}. Starting threat ${M.threat}${M.np>1?' / '+M.threat2:''}. Do the quest card's setup by hand.`);
   return M}
+const thrOf=p=>p===2?M.threat2:M.threat;
+function setThr(p,v){v=Math.max(0,v);if(p===2)M.threat2=v;else M.threat=v}
+const pl2=()=>M&&M.np===2;
+const tagP=p=>pl2()?` (P${p})`:'';
 
 // ---------- actions (each one is undoable) ----------
 let MH=[];
@@ -46,16 +54,19 @@ function mSave(){try{localStorage.setItem('mk.msave',JSON.stringify(M));localSto
 function mMove(c,zone,top=false){
   const w=mDetach(c);
   const out=OUT.includes(zone);
-  for(const a of c.att){mclean(a);a.att=[];(isPlayerCard(a)?M.z.discard:M.z.ediscard).push(a)}
+  let eng=null;if(zone.startsWith('engaged@')){eng=+zone.split('@')[1];zone='engaged'}
+  for(const a of c.att){mclean(a);a.att=[];(isPlayerCard(a)?M.z[PZ('discard',own(a))]:M.z.ediscard).push(a)}
   if(out){for(const s of c.shadow)M.z.ediscard.push(mclean(s));c.shadow=[];c.att=[];mclean(c)}
   else{if(c.att.length&&OUT.includes(zone))c.att=[]}
   if(out)c.att=[];
-  if(['hand','deck','discard'].includes(zone)&&!isPlayerCard(c))zone=zone==='discard'?'ediscard':zone;
+  if(['hand','deck','discard'].includes(base(zone))&&!isPlayerCard(c))zone=base(zone)==='discard'?'ediscard':base(zone);
+  else if(['hand','deck','discard'].includes(base(zone)))zone=PZ(base(zone),own(c));
+  if(zone==='engaged'&&!isPlayerCard(c))c.o=eng||c.o||M.ap||1;
   if(zone==='quest'||zone==='staging'||zone==='engaged'||zone==='active'||zone==='heroes'||zone==='play')c.down=false;
   top?M.z[zone].unshift(c):M.z[zone].push(c);
   mLog(`${mN(c)} → ${MZ[zone]}${top&&zone!=='hand'?' (top)':''}.`)}
 function mAttach(c,host){mDetach(c);c.down=false;host.att.push(c);mLog(`${mN(c)} attached to ${mN(host)}.`)}
-function mDraw(n=1){let k=0;for(let i=0;i<n&&M.z.deck.length;i++){M.z.hand.push(M.z.deck.shift());k++}mLog(k?`You draw ${k} card${k>1?'s':''}.`:'Your deck is empty.')}
+function mDraw(n=1,p=M.ap||1){const dk=M.z[PZ('deck',p)],hd=M.z[PZ('hand',p)];let k=0;for(let i=0;i<n&&dk.length;i++){hd.push(dk.shift());k++}mLog(k?`${pl2()?'P'+p+' draws':'You draw'} ${k} card${k>1?'s':''}.`:`${pl2()?'P'+p+"'s":'Your'} deck is empty.`)}
 function mRefillEnc(k='edeck'){if(M.z[k].length)return true;if(k!=='edeck'||!M.z.ediscard.length)return false;M.z.edeck=shuffle(M.z.ediscard.map(mclean));M.z.ediscard=[];mLog('Encounter discard shuffled into a new encounter deck.');return true}
 function mReveal(k='edeck'){if(!mRefillEnc(k))return mLog('The encounter deck is empty.');const c=M.z[k].shift();c.down=false;M.z.staging.push(c);mLog(`Revealed ${mN(c)}.`)}
 function mShadow(e){if(!mRefillEnc())return;const s=M.z.edeck.shift();s.down=true;e.shadow.push(s);mLog(`Shadow card dealt to ${mN(e)}.`)}
@@ -64,7 +75,7 @@ function mNextStage(){
   if(q){M.z.quest.shift();M.z.victory.push(mclean(q))}
   const n=M.z.questDeck.shift();if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
-  i+=d;if(i>=MPH.length){i=0;M.round++}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
+  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
 
 // ---------- rendering ----------
 function mcardEl(c,o={}){
@@ -81,10 +92,10 @@ function mcardEl(c,o={}){
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
   const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(mN(a))}</b>${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
-  const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
+  const cls=['card',pl2()&&(isPlayerCard(c)||wz==='engaged')&&!['hand','hand2'].includes(wz)?'o'+own(c):'',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
   return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
-  const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(k==='deck'?'player':'encounter');
+  const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}
 function mboard(){
   if(!M)return `<main class="page"><p class="muted">No game in progress. <a href="#play">Pick a scenario.</a></p></main>`;
@@ -92,8 +103,9 @@ function mboard(){
   const zone=(k,cls,label,inner,extra='')=>`<section class="zone ${cls}" data-zone="${k}"><label>${label}</label><div class="row">${inner}</div>${extra}</section>`;
   const list=k=>Z[k].map(c=>mcardEl(c,{zone:k,board:true})).join('');
   const pz=(k,l,f)=>zone(k,'z-pile',l,mpile(k,l,f));
-  const hand=cls=>zone('hand',cls,`Hand · ${Z.hand.length}`,Z.hand.map(c=>mcardEl(c,{zone:'hand'})).join('')||'<p class="muted">Your hand is empty.</p>');
-  const piles=pz('deck','Deck')+pz('discard','Discard','up')+pz('victory','Victory','up')+(Z.setAside.length?pz('setAside','Set aside','up'):'');
+  const ap=M.ap||1,HK=PZ('hand',ap),HZ=Z[HK];
+  const hand=cls=>zone(HK,cls+(pl2()?' p'+ap:''),`Hand${tagP(ap)} · ${HZ.length}`,HZ.map(c=>mcardEl(c,{zone:HK})).join('')||'<p class="muted">This hand is empty.</p>');
+  const piles=pz(PZ('deck',ap),'Deck'+tagP(ap))+pz(PZ('discard',ap),'Discard'+tagP(ap),'up')+pz('victory','Victory','up')+(Z.setAside.length?pz('setAside','Set aside','up'):'');
   const play=zone('play','z-play grow','Play area',list('play'));
   const ph=M.phase;
   const quick=ph==='Resource'?`<button class="ghost" id="m-collect" title="Each hero gains 1 resource and you draw 1 card">Collect</button>`:ph==='Refresh'?`<button class="ghost" id="m-refresh" title="Ready every card and raise your threat by 1">Ready all</button>`:ph==='Combat'&&Z.engaged.length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...Z.heroes,...Z.play].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
@@ -117,28 +129,29 @@ function mboard(){
     <a class="ib btn ghost" href="#play">Menu</a>
     <button class="ib" id="tlog" aria-label="Game log">${ui.log?'✕':'☰'}</button>
     <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button>
-    <span class="chip thrc stepper"><button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${M.threat}<button id="m-thr+" aria-label="Raise threat">+</button></span>
+    ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
+      :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
     <span class="phs"><button class="ib" id="m-ph-" aria-label="Previous phase">‹</button><span class="ph">${M.round?'R'+M.round+' · ':''}${esc(ph)}</span><button class="ib" id="m-ph+" aria-label="Next phase">›</button></span>
     ${prompt}
-    ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${Z.hand.length}</button>`}
+    ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}${ui.mmull?`<div class="modal"><div class="box"><div class="ph2"><h3>Opening hand</h3></div><p>You may take one mulligan: shuffle your hand back into your deck and draw 6 new cards.</p>
-    <div class="pbody"><div class="row wrap picks">${Z.hand.map(c=>mcardEl(c,{zone:'hand'})).join('')}</div></div>
+  ${mPileBox()}${mZoomBox()}${ui.mmull?`<div class="modal"><div class="box"><div class="ph2"><h3>Opening hand${pl2()?' · Player '+ui.mmull:''}</h3></div><p>You may take one mulligan: shuffle your hand back into your deck and draw 6 new cards.</p>
+    <div class="pbody"><div class="row wrap picks">${Z[PZ('hand',ui.mmull===2?2:1)].map(c=>mcardEl(c,{zone:'hand'})).join('')}</div></div>
     <div class="btns"><button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button></div></div></div>`:''}`}
 function mPayPanel(c){
-  const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
+  const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&own(h)===own(c)&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
   return `<div class="pay"><div class="payh"><b>Pay ${cost} ${esc(d.sphere==='Neutral'?'from any heroes':d.sphere||'')}</b><span class="${sum===cost?'okc':''}">${sum} of ${cost}</span></div>
    ${ps.map(h=>{const n=ui.alloc[h.uid]||0;return `<div class="prow">${coin(mcd(h).sphere)}<b>${esc(mN(h))}</b><small>has ${h.res}</small><button data-mpdec="${h.uid}" ${n?'':'disabled'} aria-label="Less">−</button><b class="pn">${n}</b><button data-mpinc="${h.uid}" ${n<h.res&&sum<cost?'':'disabled'} aria-label="More">+</button></div>`}).join('')||'<p class="muted">No hero of this sphere.</p>'}</div>`}
 function mZoomBox(){
   const z=ui.mzoom;if(!z)return'';const c=mFind(z);if(!c){ui.mzoom=null;return''}
-  const d=mcd(c),w=mWhere(c),zone=w&&w.zone,inPlay=w&&!OUT.includes(zone)&&!w.shadowOf,isHand=zone==='hand'&&!w.host;
+  const d=mcd(c),w=mWhere(c),zone=w&&w.zone,inPlay=w&&!OUT.includes(zone)&&!w.shadowOf,isHand=(zone==='hand'||zone==='hand2')&&!w.host;
   const multi=MC[c.id]&&MC[c.id].length>1;
   const tok=(k,l)=>`<div class="trow"><span>${l}</span><button data-mtok="${k}:-1" aria-label="Less ${l}">−</button><b>${c[k]}</b><button data-mtok="${k}:1" aria-label="More ${l}">+</button></div>`;
   const mv=(k,l,top)=>`<button class="ghost sm" data-mmove="${k}${top===2?':shuffle':top?':top':''}">${l}</button>`;
   const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck and shuffle',2],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
-    :[['staging','Staging'],['engaged','Engaged'],['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside']];
+    :[['staging','Staging'],...(pl2()?[['engaged@1','Engaged P1'],['engaged@2','Engaged P2']]:[['engaged','Engaged']]),['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside']];
   const btns=[];
   if(isHand&&isPlayerCard(c)){const t=d.type;
     btns.push(`<div class="pay-wrap">${mPayPanel(c)}<div class="btns"><button class="ghost" data-mplay="free">Play without paying</button><button class="gold" data-mplay="pay" ${(d.cost||0)===Object.values(ui.alloc).reduce((a,b)=>a+b,0)?'':'disabled'}>Play${t==='Attachment'?' and attach':''}</button></div></div>`)}
@@ -150,17 +163,17 @@ function mZoomBox(){
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
   if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
-  btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==zone||k==='deck'||k==='edeck').map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
+  btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==zone||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
 const mcdSide=(c,s)=>MC[c.id]&&MC[c.id][s]&&MC[c.id][s].side;
 function zTextD(d){return `<b class="zn">${esc(d.name)}</b><i>${esc(d.type)}${d.sphere?' · '+esc(d.sphere):''}${d.traits?.length?' · '+esc(d.traits.join('. ')):''}</i>${d.kw?`<p><b>${esc(d.kw)}</b></p>`:''}${d.text?`<p>${esc(icon(d.text))}</p>`:''}${d.shadow?`<p class="sh">${esc(icon(d.shadow))}</p>`:''}`}
 function mPileBox(){
   const k=ui.mpileView;if(!k)return'';const l=M.z[k];
-  const acts={deck:[['m-draw','Draw 1'],['m-shuf','Shuffle'],['m-disctop','Discard top'],...(M.round<1?[['m-mull','Mulligan']]:[])],
+  const acts=({deck:[['m-draw','Draw 1'],['m-shuf','Shuffle'],['m-disctop','Discard top'],...(M.round<1?[['m-mull','Mulligan']]:[])],
     edeck:[['m-rev','Reveal top card'],['m-shadows','Deal shadows to engaged'],['m-shuf','Shuffle'],['m-disctop','Discard top']],
-    edeck2:[['m-rev','Reveal top card'],['m-shuf','Shuffle']],ediscard:[['m-reshuf','Shuffle into encounter deck']],discard:[['m-reshuf','Shuffle into deck']]}[k]||[];
-  const hidden=['deck','edeck','edeck2','questDeck'].includes(k);
+    edeck2:[['m-rev','Reveal top card'],['m-shuf','Shuffle']],ediscard:[['m-reshuf','Shuffle into encounter deck']],discard:[['m-reshuf','Shuffle into deck']]})[base(k)]||[];
+  const hidden=['deck','deck2','edeck','edeck2','questDeck'].includes(k);
   return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(MZ[k])} · ${l.length}</h3><button class="ib" id="m-px" aria-label="Close">✕</button></div>
    <div class="acts">${acts.map(([i,t])=>`<button class="${i==='m-draw'||i==='m-rev'?'gold':'ghost'} sm" id="${i}">${t}</button>`).join('')}${hidden?`<button class="ghost sm" id="m-search">${ui.msearch?'Hide cards':'Search (look at all cards)'}</button>`:''}</div>
    ${!hidden||ui.msearch?`<div class="row wrap picks">${(hidden?l:[...l].reverse()).map(c=>`<div class="pk">${(()=>{const d=mcd(c);return `<div class="slot"><div class="card" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div></div>`})()}</div>`).join('')||'<p class="muted">Empty.</p>'}</div>`:'<p class="muted">Cards stay hidden until you search.</p>'}</div></div>`}
@@ -173,21 +186,24 @@ function mClick(e,t){
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
-  if(id==='m-keep'){ui.mmull=false;mLog('You keep your opening hand.');mSave();H.render();return true}
-  if(id==='m-mull2'){ui.mmull=false;mAct(()=>{M.z.deck.push(...M.z.hand);M.z.hand=[];shuffle(M.z.deck);M.z.hand=M.z.deck.splice(0,6);mLog('You take a mulligan.')});return true}
+  const mp=ui.mmull===2?2:1,nextM=()=>{ui.mmull=pl2()&&mp===1?2:false;M.ap=ui.mmull===2?2:1};
+  if(id==='m-keep'){mLog(`${pl2()?'P'+mp+' keeps':'You keep'} the opening hand.`);nextM();mSave();H.render();return true}
+  if(id==='m-mull2'){mAct(()=>{const dk=PZ('deck',mp),hk=PZ('hand',mp);M.z[dk].push(...M.z[hk]);M.z[hk]=[];shuffle(M.z[dk]);M.z[hk]=M.z[dk].splice(0,6);mLog(`${pl2()?'P'+mp+' takes':'You take'} a mulligan.`);nextM()});return true}
+  if(id==='m-ap'){M.ap=3-(M.ap||1);mSave();H.render();return true}
   if(ui.mmull&&t.dataset.uid)return true;
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
-  const A={'m-thr-':()=>{M.threat=Math.max(0,M.threat-1)},'m-thr+':()=>{M.threat++},'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...M.z.heroes,...M.z.play].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
-    'm-collect':()=>{for(const h of M.z.heroes)if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');mDraw(1)},
-    'm-refresh':()=>{for(const c of mAll()){c.exh=false;c.com=false}M.threat++;mLog('All cards ready. Threat +1.')},
+  const ap=M.ap||1,kb=base(k||'');
+  const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...M.z.heroes,...M.z.play].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
+    'm-collect':()=>{for(const h of M.z.heroes)if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
+    'm-refresh':()=>{for(const c of mAll()){c.exh=false;c.com=false}M.threat++;if(pl2())M.threat2++;mLog(`All cards ready. Threat +1${pl2()?' for each player':''}.`)},
     'm-shadows':()=>{for(const e of M.z.engaged)mShadow(e)},
     'm-uncommit':()=>{for(const c of[...M.z.heroes,...M.z.play])c.com=false},
     'm-draw':()=>mDraw(1),'m-shuf':()=>{shuffle(M.z[k]);mLog(`${MZ[k]} shuffled.`)},
-    'm-disctop':()=>{const c=M.z[k][0];if(c)mMove(c,k==='deck'?'discard':'ediscard')},
-    'm-mull':()=>{M.z.deck.push(...M.z.hand);M.z.hand=[];shuffle(M.z.deck);M.z.hand=M.z.deck.splice(0,6);mLog('Mulligan.')},
+    'm-disctop':()=>{const c=M.z[k][0];if(c)mMove(c,kb==='deck'?'discard':'ediscard')},
+    'm-mull':()=>{const dk=PZ('deck',ap),hk=PZ('hand',ap);M.z[dk].push(...M.z[hk]);M.z[hk]=[];shuffle(M.z[dk]);M.z[hk]=M.z[dk].splice(0,6);mLog('Mulligan.')},
     'm-rev':()=>mReveal(k||'edeck'),
-    'm-reshuf':()=>{const to=k==='discard'?'deck':'edeck';M.z[to].push(...M.z[k].map(mclean));M.z[k]=[];shuffle(M.z[to]);mLog(`${MZ[k]} shuffled into ${MZ[to]}.`)}};
+    'm-reshuf':()=>{const to=kb==='discard'?PZ('deck',ap):'edeck';M.z[to].push(...M.z[k].map(mclean));M.z[k]=[];shuffle(M.z[to]);mLog(`${MZ[k]} shuffled into ${MZ[to]}.`)}};
   if(A[id]){mAct(A[id]);return true}
   const c=ui.mzoom&&mFind(ui.mzoom);
   if(c){
@@ -207,7 +223,7 @@ function mClick(e,t){
       if(t2==='Attachment'){ui.mpick={src:c.uid}}H.render();return true}}
   if(t.dataset.uid){const c2=mFind(t.dataset.uid);if(!c2)return true;
     if(ui.mpick){const src=mFind(ui.mpick.src);if(src&&c2!==src&&!t.closest('.modal')){ui.mpick=null;mAct(()=>mAttach(src,c2));return true}}
-    ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)){const d=mcd(c2),ps=M.z.heroes.filter(h=>d.sphere==='Neutral'||mcd(h).sphere===d.sphere).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
+    ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z.heroes.filter(h=>own(h)===own(c2)&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
     H.render();return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
@@ -216,5 +232,5 @@ document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.clo
 document.addEventListener('dragover',e=>{if(ui.mode==='manual'&&e.target.closest&&e.target.closest('[data-zone],[data-uid]'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(ui.mode!=='manual'||!M)return;const uid=e.dataTransfer.getData('text/plain');const c=mFind(uid);if(!c)return;e.preventDefault();
   const onCard=e.target.closest('[data-uid]'),host=onCard&&mFind(onCard.dataset.uid);
-  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone="hand"]')){mAct(()=>mAttach(c,host));return}
+  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone^="hand"]')){mAct(()=>mAttach(c,host));return}
   const z=e.target.closest('[data-zone]');if(z)mAct(()=>mMove(c,z.dataset.zone,['deck','edeck'].includes(z.dataset.zone)))});

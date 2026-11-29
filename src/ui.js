@@ -248,16 +248,18 @@ function setupBox(){
   const v=variants(s.scen)||{},canAuto=s.scen===AUTO_SCEN,canManual=!!SC;
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
     return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',0],[3,'3',0],[4,'4',0]],1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
+    <div class="fields">${seg('Rules','rules',[['auto','Automated',canAuto],['manual','Manual',canManual]],s.rules)}${seg('Players','pl',[[1,'1',1],[2,'2',s.rules==='manual'],[3,'3',0],[4,'4',0]],s.rules==='manual'?s.pl||1:1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,s.rules==='auto'?x==='Normal':!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['y','Yes',0],['ex','Expert',0],['no','No',1]],'no')}</div>
     <p class="muted">${s.rules==='auto'?'Automated rules: only Normal difficulty is automated so far.':'Manual rules: you run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
-  const my=deckList(),auto=s.rules==='auto';
-  return `<div class="modal"><div class="box setup"><div class="ph2"><h3>Choose your deck</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-   <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>{const ok=!auto||k===AUTO_DECK;return `<button class="dp ${s.deck==='s:'+k?'on':''}" data-dp="s:${k}" ${ok?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${ok?'Starter deck':'Not automated'}</small></button>`}).join('')}
-   ${my.map((d,i)=>{const ok=!auto||deckAuto(d);return `<button class="dp ${s.deck==='m:'+i?'on':''}" data-dp="m:${i}" ${ok?'':'disabled'}>${esc(d.name)}<small>Custom · ${deckSize(d)} cards${ok?'':' · not automated'}</small></button>`}).join('')}
-   ${s.imported?`<button class="dp ${s.deck==='i:0'?'on':''}" data-dp="i:0">${esc(s.imported.name)}<small>Imported · ${deckSize(s.imported)} cards</small></button>`:''}</div>
+  const my=deckList(),auto=s.rules==='auto',two=!auto&&s.pl===2,slot=two?s.slot||1:1,cur=slot===2?s.deck2:s.deck;
+  const dname=v=>{if(!v)return'not chosen';const[k,x]=v.split(':');return k==='s'?STARTERS[x].name:k==='i'?(s.imps||[])[+x]?.name:deckList()[+x]?.name};
+  return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${two?'Choose the decks':'Choose your deck'}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
+   ${two?`<div class="seg ptabs">${[1,2].map(p=>`<button class="${slot===p?'on':''} p${p}" data-slot="${p}">Player ${p}<small>${esc(dname(p===2?s.deck2:s.deck))}</small></button>`).join('')}</div>`:''}
+   <div class="dpick">${Object.entries(STARTERS).map(([k,d])=>{const ok=!auto||k===AUTO_DECK;return `<button class="dp ${cur==='s:'+k?'on':''}" data-dp="s:${k}" ${ok?'':'disabled'}>${esc(d.name.replace('Core Set — ','Core Set: '))}<small>${ok?'Starter deck':'Not automated'}</small></button>`}).join('')}
+   ${my.map((d,i)=>{const ok=!auto||deckAuto(d);return `<button class="dp ${cur==='m:'+i?'on':''}" data-dp="m:${i}" ${ok?'':'disabled'}>${esc(d.name)}<small>Custom · ${deckSize(d)} cards${ok?'':' · not automated'}</small></button>`}).join('')}
+   ${(s.imps||[]).map((d,i)=>`<button class="dp ${cur==='i:'+i?'on':''}" data-dp="i:${i}">${esc(d.name)}<small>Imported · ${deckSize(d)} cards</small></button>`).join('')}</div>
    ${auto?'':`<div class="imp"><label for="rdb">Load a deck from RingsDB: paste a link, or the deck's text export</label><textarea id="rdb" rows="3" placeholder="https://ringsdb.com/decklist/view/…">${esc(s.rdb||'')}</textarea>
      <div class="btns"><label class="chk"><input type="checkbox" id="rdbsave" ${s.rdbSave?'checked':''}> Save to my decks</label><button class="ghost" id="rdbload">${s.loading?'Loading…':'Load deck'}</button></div>${s.msg?`<p class="${s.msgBad?'bad':'muted'}">${esc(s.msg)}</p>`:''}</div>`}
-   <div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc2" ${s.deck&&!s.starting?'':'disabled'}>${s.starting?'Loading cards…':'Start'}</button></div></div></div>`}
+   <div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc2" ${s.deck&&(!two||s.deck2)&&!s.starting?'':'disabled'}>${s.starting?'Loading cards…':'Start'}</button></div></div></div>`}
 
 // ---------- RingsDB import ----------
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -298,7 +300,7 @@ let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
 function startManual(sc,deck){ui.setup.starting=true;H.render();
-  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=true;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
+  needCards().then(()=>{clearSave();ui.setup=null;ui.mode='manual';ui.mmull=1;ui.hand=false;ui.log=false;ui.mpick=null;ui.mzoom=null;MH=[];mNew(sc,deck);mSave();location.hash='table';H.render()})
     .catch(()=>{ui.setup.starting=false;ui.setup.msg='Could not load the card data. Check your connection and try again.';ui.setup.msgBad=true;H.render()})}
 function startWith(deck){ui.mode='auto';clearSave();lastDeck=deck;ui.setup=null;ui.hand=false;ui.log=false;newGame(deck);location.hash='table';H.render();runGame()}
 function openZoom(c){ui.zoom={c};if(G&&G.hand.includes(c)&&pending?.kind==='window'&&canPlay(c))ui.alloc=Object.fromEntries(defaultAlloc(c,costOf(c)));H.render()}
@@ -311,9 +313,11 @@ document.addEventListener('click',e=>{
   if(route()==='table'&&ui.mode==='manual'&&M&&mClick(e,t))return;
   if(t.dataset.rules){ui.setup.rules=t.dataset.rules;if(t.dataset.rules==='auto')ui.setup.diff='Normal';ui.setup.deck=t.dataset.rules==='auto'?'s:'+AUTO_DECK:ui.setup.deck;return H.render()}
   if(t.dataset.diff){ui.setup.diff=t.dataset.diff;return H.render()}
+  if(t.dataset.pl){ui.setup.pl=+t.dataset.pl;return H.render()}
+  if(t.dataset.slot){ui.setup.slot=+t.dataset.slot;return H.render()}
   if(id==='rdbload'){const s=ui.setup;s.rdb=(document.getElementById('rdb')||{}).value||'';s.rdbSave=!!(document.getElementById('rdbsave')||{}).checked;s.loading=true;s.msg='';H.render();
     importDeck(s.rdb).then(d=>{s.loading=false;if(!d.heroes.length&&!d.cards.length)throw new Error('None of those cards were found.');
-      s.imported=d;s.deck='i:0';s.msgBad=false;s.msg=`Loaded ${d.name}: ${d.heroes.length} heroes, ${deckSize(d)} cards.${d.missing.length?' Not found: '+d.missing.slice(0,6).join(', ')+(d.missing.length>6?'…':''):''}`;
+      s.imps=(s.imps||[]).concat([d]);const sel='i:'+(s.imps.length-1);if(s.pl===2&&(s.slot||1)===2)s.deck2=sel;else s.deck=sel;s.msgBad=false;s.msg=`Loaded ${d.name}: ${d.heroes.length} heroes, ${deckSize(d)} cards.${d.missing.length?' Not found: '+d.missing.slice(0,6).join(', ')+(d.missing.length>6?'…':''):''}`;
       if(s.rdbSave){const l=deckList();l.push({name:d.name,heroes:d.heroes,cards:d.cards});saveDecks(l)}H.render()})
       .catch(err=>{s.loading=false;s.msgBad=true;s.msg=err.message||String(err);H.render()});return}
   if(id==='b-auto'||id==='b-all'){ui.bAll=id==='b-all';return H.render()}
@@ -323,17 +327,17 @@ document.addEventListener('click',e=>{
   if(id==='snew'){ui.setup.step=1;return H.render()}
   if(id==='scont'){const g=savedGame();ui.setup=null;
     if(g&&g.live){ui.mode=g.mode;location.hash='table';return H.render()}
-    if(g&&g.mode==='manual'){needCards().then(()=>{M=g.save;UID=Math.max(0,...mAll().map(c=>c.uid))+1;MH=[];ui.mode='manual';ui.mpick=null;ui.mzoom=null;ui.hand=false;location.hash='table';H.render()});return}
+    if(g&&g.mode==='manual'){needCards().then(()=>{M=g.save;for(const k in MZ)if(!M.z[k])M.z[k]=[];M.np=M.np||1;M.ap=M.ap||1;M.first=M.first||1;M.threat2=M.threat2||0;UID=Math.max(0,...mAll().map(c=>c.uid))+1;MH=[];ui.mode='manual';ui.mpick=null;ui.mzoom=null;ui.hand=false;location.hash='table';H.render()});return}
     ui.mode='auto';
     if(g&&g.save){lastDeck=g.save.deck;try{loadState(g.save.state)}catch(err){clearSave();ui.setup={step:1,scen:AUTO_SCEN,deck:'s:'+AUTO_DECK};return H.render()}
       pending=null;ui.hand=false;ui.log=false;location.hash='table';H.render();runGame(true)}
     return}
   if(id==='scx'||id==='scx2'){ui.setup=null;return H.render()}
   if(id==='sc1'){ui.setup.step=2;return H.render()}
-  if(t.dataset.dp){ui.setup.deck=t.dataset.dp;return H.render()}
-  if(id==='sc2'){const s=ui.setup,[k,v]=s.deck.split(':');const d=k==='s'?{name:STARTERS[v].name,heroes:STARTERS[v].heroes,cards:STARTERS[v].cards}:k==='i'?s.imported:deckList()[+v];
+  if(t.dataset.dp){const s=ui.setup;if(s.pl===2&&s.rules==='manual'&&(s.slot||1)===2)s.deck2=t.dataset.dp;else{s.deck=t.dataset.dp;if(s.pl===2&&s.rules==='manual'&&!s.deck2)s.slot=2}return H.render()}
+  if(id==='sc2'){const s=ui.setup,pick=x=>{const[k,v]=x.split(':');return k==='s'?{name:STARTERS[v].name,heroes:STARTERS[v].heroes,cards:STARTERS[v].cards}:k==='i'?s.imps[+v]:deckList()[+v]};const d=pick(s.deck);
     if(s.rules==='auto')return startWith(d);
-    const vv=variants(s.scen)||{};return startManual(vv[s.diff]||vv.Normal||Object.values(vv)[0],d)}
+    const vv=variants(s.scen)||{};return startManual(vv[s.diff]||vv.Normal||Object.values(vv)[0],s.pl===2&&s.deck2?[d,pick(s.deck2)]:[d])}
   if(t.dataset.deck){ui.deckView=STARTERS[t.dataset.deck];window.scrollTo(0,0);return H.render()}
   if(t.dataset.my){ui.deckView=deckList()[+t.dataset.my];window.scrollTo(0,0);return H.render()}
   if(id==='back'){ui.deckView=null;return H.render()}
