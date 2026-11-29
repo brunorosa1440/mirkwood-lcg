@@ -20,7 +20,7 @@ const mStagingThreat=()=>M.z.staging.filter(c=>!c.down).reduce((t,c)=>t+mThr(c),
 const mCommitted=()=>[...M.z.heroes,...M.z.play].filter(c=>c.com).reduce((t,c)=>t+mWP(c),0);
 
 // ---------- setup ----------
-function mNew(sc,decks){
+function mNew(sc,decks,camp){
   if(!Array.isArray(decks))decks=[decks];
   UID=1;
   M={mode:'manual',scen:{name:sc.name,diff:sc.diff,k:sc.k},deckName:decks.map(d=>d.name).join(' + '),np:decks.length,ap:1,first:1,threat:0,threat2:0,round:0,phase:'Setup',log:[],
@@ -39,6 +39,11 @@ function mNew(sc,decks){
     const t=M.z.heroes.filter(c=>own(c)===p&&mcd(c).type==='Hero').reduce((a,c)=>a+(mcd(c).cost||0),0);
     if(p===1)M.threat=t;else M.threat2=t;
     M.z[PZ('hand',p)]=M.z[dk].splice(0,6)});
+  if(camp){const cs=CP.sets.find(x=>x.id===camp.set);M.camp={id:camp.id,set:camp.set};
+    const cc=cs&&cs.ccard[sc.name];if(cc&&!M.z.staging.some(c=>c.id===cc))M.z.quest.push(mk2(cc));
+    if(camp.penalty){M.threat+=camp.penalty;if(M.np===2)M.threat2+=camp.penalty}
+    for(const id of camp.earned){const c=mk2(id);if(mdef(id).back==='player')c.o=1;M.z.setAside.push(c)}
+    mLog(`Campaign: ${camp.name}. Threat penalty +${camp.penalty||0}.${camp.earned.length?' Your boons and burdens are in Set aside: put them where their text says.':''}${camp.fallen.length?' Fallen heroes: '+camp.fallen.join(', ')+'.':''}`)}
   mLog(`${sc.name}${sc.diff!=='Normal'?' ('+sc.diff+')':''} with ${M.deckName}. Starting threat ${M.threat}${M.np>1?' / '+M.threat2:''}. Do the quest card's setup by hand.`);
   return M}
 const thrOf=p=>p===2?M.threat2:M.threat;
@@ -134,11 +139,10 @@ function mboard(){
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
     <span class="phs"><button class="ib" id="m-ph-" aria-label="Previous phase">‹</button><span class="ph">${M.round?'R'+M.round+' · ':''}${esc(ph)}</span><button class="ib" id="m-ph+" aria-label="Next phase">›</button></span>
     ${prompt}
+    ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}${ui.mmull?`<div class="modal"><div class="box"><div class="ph2"><h3>Opening hand${pl2()?' · Player '+ui.mmull:''}</h3></div><p>You may take one mulligan: shuffle your hand back into your deck and draw 6 new cards.</p>
-    <div class="pbody"><div class="row wrap picks">${Z[PZ('hand',ui.mmull===2?2:1)].map(c=>mcardEl(c,{zone:'hand'})).join('')}</div></div>
-    <div class="btns"><button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button></div></div></div>`:''}`}
+  ${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&own(h)===own(c)&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -178,6 +182,30 @@ function mPileBox(){
    <div class="acts">${acts.map(([i,t])=>`<button class="${i==='m-draw'||i==='m-rev'?'gold':'ghost'} sm" id="${i}">${t}</button>`).join('')}${hidden?`<button class="ghost sm" id="m-search">${ui.msearch?'Hide cards':'Search (look at all cards)'}</button>`:''}</div>
    ${!hidden||ui.msearch?`<div class="row wrap picks">${(hidden?l:[...l].reverse()).map(c=>`<div class="pk">${(()=>{const d=mcd(c);return `<div class="slot"><div class="card" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div></div>`})()}</div>`).join('')||'<p class="muted">Empty.</p>'}</div>`:'<p class="muted">Cards stay hidden until you search.</p>'}</div></div>`}
 
+// ---------- opening hand ----------
+function mMullBox(){
+  const hp=ui.mmull===2?2:1,hand=M.z[PZ('hand',hp)],z=ui.mmz&&hand.find(c=>c.uid===ui.mmz);
+  const body=z?`<div class="mullzoom"><div class="big"><div class="slot"><div class="card">${face(mcd(z))}${imgTag(mcd(z))}</div></div></div><div class="ztext">${zTextD(mcd(z))}</div></div>`
+    :`<p>Tap a card to read it. Mulligan shuffles your hand back and draws 6 new cards.</p><div class="mullgrid">${hand.map(c=>{const d=mcd(c);return `<div class="card" data-mmz="${c.uid}" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div>`}).join('')}</div>`;
+  return `<div class="modal"><div class="box mullbox"><div class="ph2"><h3>Opening hand${pl2()?' · Player '+hp:''}</h3><div class="mbtns">${z?'<button class="gold" id="m-mzx2">Back to the hand</button>':'<button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button>'}</div></div>${body}</div></div>`}
+// ---------- campaign log ----------
+function mCampBox(){
+  const r=ui.mcamp;if(!r||!M||!M.camp)return'';
+  const cs=CP&&CP.sets.find(x=>x.id===M.camp.set);const heroes=[...new Set(mAll().filter(c=>mcd(c).type==='Hero'&&isPlayerCard(c)).map(mN))];
+  const pool=cs?cs.pool:[];
+  return `<div class="modal"><div class="box"><div class="ph2"><h3>Record this game · ${esc(M.scen.name)}</h3><button class="ib" id="m-cx" aria-label="Close">✕</button></div>
+   <div class="fields"><div class="fld"><label>Result</label><div class="seg">${['won','lost'].map(x=>`<button class="${r.res===x?'on':''}" data-cres="${x}">${x==='won'?'Won':'Lost'}</button>`).join('')}</div></div>
+   <div class="fld"><label for="cscore">Score <small class="muted">(threat + hero damage + 10 per round − victory points)</small></label><input class="search" id="cscore" type="number" inputmode="numeric" value="${r.score}"></div></div>
+   <div class="fld"><label>Threat penalty for the rest of the campaign</label><div class="trow ctr"><span>+${r.pen}</span><button data-cpen="-1" aria-label="Less">−</button><b>${r.pen}</b><button data-cpen="1" aria-label="More">+</button></div></div>
+   <div class="fld"><label>Fallen heroes (cannot be used again)</label><div class="chips">${heroes.map(h=>`<button class="chipb ${r.fallen.includes(h)?'on':''}" data-cfall="${esc(h)}">${esc(h)}</button>`).join('')}</div></div>
+   <div class="fld"><label>Boons and burdens you have now (from the resolution of the campaign card)</label><div class="chips">${pool.map(id=>{const d=mdef(id);return `<button class="chipb ${r.earned.includes(id)?'on':''}" data-cearn="${id}">${esc(d.name)} <small>${esc(d.type)}</small></button>`}).join('')}</div></div>
+   <div class="fld"><label for="cnotes">Notes</label><textarea id="cnotes" rows="2" class="search">${esc(r.notes)}</textarea></div>
+   <div class="btns"><button class="ghost" id="m-cx2">Cancel</button><button class="gold" id="m-csave">Save to the campaign log</button></div></div></div>`}
+function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earned:[],penalty:0,notes:''};
+  const heroDmg=mAll().filter(c=>mcd(c).type==='Hero'&&M.z.heroes.includes(c)).reduce((t,c)=>t+c.dmg,0);
+  const vp=M.z.victory.reduce((t,c)=>t+(mcd(c).vp||0),0);
+  const fallen=new Set(c.fallen);for(const h of[...M.z.discard,...M.z.discard2])if(mcd(h).type==='Hero')fallen.add(mN(h));
+  ui.mcamp={res:'won',score:Math.max(0,M.threat+(M.np===2?M.threat2:0)+heroDmg+10*Math.max(1,M.round)-vp),pen:c.penalty||0,fallen:[...fallen],earned:[...c.earned],notes:c.notes||''}}
 // ---------- input ----------
 function mClick(e,t){
   const id=t.id;
@@ -186,11 +214,21 @@ function mClick(e,t){
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
+  if(id==='m-camp'){openCamp();H.render();return true}
+  if(ui.mcamp){const r=ui.mcamp,keep=()=>{const sc=document.getElementById('cscore'),nt=document.getElementById('cnotes');if(sc)r.score=+sc.value||0;if(nt)r.notes=nt.value};keep();
+    if(id==='m-cx'||id==='m-cx2'){ui.mcamp=null;H.render();return true}
+    if(t.dataset.cres){r.res=t.dataset.cres;H.render();return true}
+    if(t.dataset.cpen){r.pen=Math.max(0,r.pen+ +t.dataset.cpen);H.render();return true}
+    if(t.dataset.cfall){const h=t.dataset.cfall;r.fallen=r.fallen.includes(h)?r.fallen.filter(x=>x!==h):[...r.fallen,h];H.render();return true}
+    if(t.dataset.cearn){const x=t.dataset.cearn;r.earned=r.earned.includes(x)?r.earned.filter(y=>y!==x):[...r.earned,x];H.render();return true}
+    if(id==='m-csave'){const l=campList(),c=l.find(x=>x.id==M.camp.id);if(c){c.played.push({scen:M.scen.name,diff:M.scen.diff,result:r.res,score:r.score,rounds:M.round,date:new Date().toISOString().slice(0,10)});c.penalty=r.pen;c.fallen=r.fallen;c.earned=r.earned;c.notes=r.notes;saveCamps(l)}
+      ui.mcamp=null;mLog(`Recorded in the campaign log: ${r.res==='won'?'won':'lost'}, score ${r.score}.`);mSave();location.hash='campaigns';H.render();return true}
+    return true}
   const mp=ui.mmull===2?2:1,nextM=()=>{ui.mmull=pl2()&&mp===1?2:false;M.ap=ui.mmull===2?2:1};
-  if(id==='m-keep'){mLog(`${pl2()?'P'+mp+' keeps':'You keep'} the opening hand.`);nextM();mSave();H.render();return true}
+  if(id==='m-keep'){ui.mmz=null;mLog(`${pl2()?'P'+mp+' keeps':'You keep'} the opening hand.`);nextM();mSave();H.render();return true}
   if(id==='m-mull2'){mAct(()=>{const dk=PZ('deck',mp),hk=PZ('hand',mp);M.z[dk].push(...M.z[hk]);M.z[hk]=[];shuffle(M.z[dk]);M.z[hk]=M.z[dk].splice(0,6);mLog(`${pl2()?'P'+mp+' takes':'You take'} a mulligan.`);nextM()});return true}
   if(id==='m-ap'){M.ap=3-(M.ap||1);mSave();H.render();return true}
-  if(ui.mmull&&t.dataset.uid)return true;
+  if(ui.mmull){if(t.dataset.mmz){ui.mmz=+t.dataset.mmz;H.render();return true}if(id==='m-mzx'||id==='m-mzx2'){ui.mmz=null;H.render();return true}if(t.dataset.uid)return true}
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
   const ap=M.ap||1,kb=base(k||'');

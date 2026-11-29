@@ -1,6 +1,6 @@
 // Offline support: keeps the game, the card data and every card image you have seen.
 const VER='/*VER*/',APP='mk-app-'+VER,IMG='mk-img-v1',FONT='mk-font-v1';
-const CORE=['./','index.html','data/scenarios.json','data/cards.json','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-icon.png'];
+const CORE=['./','index.html','data/scenarios.json','data/cards.json','data/campaigns.json','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('mk-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);

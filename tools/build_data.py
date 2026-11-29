@@ -60,3 +60,40 @@ order={c:i for i,(c,_) in enumerate(CYC)}
 scen.sort(key=lambda s:(order.get(s['cycle'],99),))
 json.dump({'scenarios':scen,'players':players},open(out+'/scenarios.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(cards),'cards',len(scen),'scenario variants',len(set((s['cycle'],s['name'].lower()) for s in scen)),'scenarios')
+
+# ---------- campaigns ----------
+import unicodedata
+def nz(x):
+    x=''.join(ch for ch in unicodedata.normalize('NFD',(x or '').lower()) if unicodedata.category(ch)!='Mn')
+    x=re.sub(r'^the ','',x);x=x.replace('goldur','guldur');return re.sub(r'[^a-z0-9]','',x)
+scnames={}
+for s0 in scen:scnames.setdefault(nz(s0['name']),s0['name'])
+SETS=[('core','Revised Core Set','CCC.1',None),('dark','The Dark of Mirkwood','CCC.2',None),('angmar','Angmar Awakened','CCC.3',None),
+      ('dream','Dream-chaser','CCC.4',None),('ered','Ered Mithrin','CCC.5',None),('hobbit','The Hobbit','CCH.1','The Hobbit saga'),('lotr','The Lord of the Rings','CCL.1','The Lord of the Rings saga')]
+camps=[]
+# saga scenario versions that include their campaign card
+cv={}
+for k,v in pb.items():
+    cs=v['cards']
+    if not any(c['loadGroupId']=='sharedQuestDeck' for c in cs):continue
+    if not any(byid.get(c['databaseId'],{}).get('type')=='Campaign' for c in cs):continue
+    lab=v['label'];diff='Easy' if '(Easy)' in lab else 'Nightmare' if '(Nightmare)' in lab else 'Normal'
+    base=re.sub(r"\s*\((Easy|Nightmare|Limited Collector's Edition)\)\s*",'',lab).strip()
+    g=collections.OrderedDict()
+    for c in cs:g.setdefault(c['loadGroupId'].replace('shared',''),[]).append([c['databaseId'],c['quantity']])
+    cv.setdefault(nz(base),{})[diff]={'k':k,'g':g}
+for cid,name,key,saga in SETS:
+    cs=pb[key]['cards'];cards=[byid[c['databaseId']] for c in cs]
+    order=[];ccard={}
+    for c in cs:
+        r=byid[c['databaseId']]
+        if r['type']=='Campaign':
+            n=scnames.get(nz(r['name']),r['name']);order.append(n);ccard[n]=c['databaseId']
+    if saga:
+        order=[]
+        for s0 in scen:
+            if s0['cycle']==saga and s0['name'] not in order:order.append(s0['name'])
+    pool=[c['databaseId'] for c in cs if byid[c['databaseId']]['type']!='Campaign']
+    camps.append({'id':cid,'name':name,'scen':order,'ccard':ccard,'pool':pool})
+json.dump({'sets':camps,'cv':{scnames.get(k,k):v for k,v in cv.items()}},open(out+'/campaigns.json','w'),ensure_ascii=False,separators=(',',':'))
+print('campaigns',[(c['name'],len(c['scen']),len(c['pool'])) for c in camps],'saga campaign versions',len(cv))
