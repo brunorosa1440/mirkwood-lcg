@@ -326,6 +326,7 @@ function patchNode(a,b){
   patchChildren(a,b)}
 function patchHTML(el,html){const t=document.createElement('template');t.innerHTML=html;patchChildren(el,t.content)}
 H.render=function(){
+  queueMicrotask(()=>{const open=!!document.querySelector('#app .modal');document.documentElement.classList.toggle('lock',open)});
   const r=route(),app=$('#app');
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
