@@ -330,7 +330,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'?offAskBox():''));
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():''));
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
