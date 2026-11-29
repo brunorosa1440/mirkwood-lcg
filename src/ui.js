@@ -124,6 +124,7 @@ function pagePlay(){
   else groups='<p class="bad">Could not load the scenario list. Check your connection and reload.</p>';
   return `<main class="page"><h1>Play</h1><p class="lede">Pick a scenario and play it on a free table: you reveal, move, exhaust and place tokens yourself, with any scenario and any deck, alone or two-handed. Scenarios marked Campaign can also be played as a campaign.</p>
   <input class="search" id="q" placeholder="Search scenarios…" value="${esc(ui.q)}">${groups}
+  ${offlinePanel()}
   <details class="how"><summary>How to play</summary><ul><li>tap any card for its actions: exhaust, flip, tokens, commit to the quest, attach, deal a shadow, or move it to another zone. Tap a deck for draw, reveal, search and shuffle. On a computer you can also drag cards between zones, or onto another card to attach. The arrows in the bottom bar change the phase; ↶ undoes your last action.</li></ul></details></main>`}
 function deckList(){let c=[];try{c=JSON.parse(localStorage.getItem('mk.decks')||'[]')}catch(e){}return c}
 function saveDecks(l){try{localStorage.setItem('mk.decks',JSON.stringify(l))}catch(e){}}
@@ -329,7 +330,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox));
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'?offAskBox():''));
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
@@ -465,3 +466,42 @@ function cacheGameImages(){
     for(const k of ids){const[id,,n]=k.split('|');for(let s=0;s<+n;s++){const d=mdef(id,s);if(d&&d.img)urls.add(IMGBASE+d.img)}}
     if(ui.mode!=='manual')for(const[id]of PTM){const x=CARDS[id];for(const d of(Array.isArray(x)?x:[x]))if(d&&d.img)urls.add(IMGBASE+d.img)}
     sw.postMessage({type:'cache-images',urls:[...urls]})}catch(e){}}
+
+// ---------- offline card images ----------
+const OFF={busy:false,done:0,total:0,saved:null,all:0,player:0,usage:null,err:0};
+const IMGCACHE='mk-img-v1',AVG_MB=0.08;
+const canOffline=()=>'caches' in window&&(location.protocol==='https:'||location.hostname==='localhost');
+function imgLists(){const all=new Set(),pl=new Set();for(const v of Object.values(MC||{}))for(const d of v)if(d.img){const u=IMGBASE+d.img;all.add(u);if(v[0].back==='player')pl.add(u)}for(const u of Object.values(BACKS)){all.add(u);pl.add(u)}return{all:[...all],player:[...pl]}}
+async function offStatus(){if(!canOffline())return;await needCards();const L=imgLists();const c=await caches.open(IMGCACHE);const keys=new Set((await c.keys()).map(r=>r.url));
+  OFF.all=L.all.length;OFF.player=L.player.length;OFF.savedAll=L.all.filter(u=>keys.has(u)).length;OFF.savedPl=L.player.filter(u=>keys.has(u)).length;
+  try{const e=await navigator.storage.estimate();OFF.usage=e.usage;OFF.quota=e.quota}catch(e){}H.render();return{L,keys}}
+// a normal (CORS) download keeps the real file size; an opaque one is only a fallback
+const getImg=u=>fetch(u,{mode:'cors',credentials:'omit'}).then(r=>r.ok?r:Promise.reject()).catch(()=>fetch(u,{mode:'no-cors'}));
+async function offDownload(which){OFF.full=false;
+  if(OFF.busy||!canOffline())return;OFF.busy=true;OFF.err=0;ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  const{L,keys}=await offStatus();const list=(which==='all'?L.all:L.player).filter(u=>!keys.has(u));
+  OFF.total=list.length;OFF.done=0;OFF.which=which;H.render();
+  const c=await caches.open(IMGCACHE);let i=0;
+  const worker=async()=>{while(OFF.busy&&i<list.length){const u=list[i++];try{const r=await getImg(u);if(r&&(r.ok||r.type==='opaque'))await c.put(u,r);else OFF.err++}catch(e){OFF.err++;if(e&&e.name==='QuotaExceededError'){OFF.busy=false;OFF.full=true}}OFF.done++;if(OFF.done%10===0||OFF.done===OFF.total)renderOff()}};
+  await Promise.all(Array.from({length:6},worker));OFF.busy=false;await offStatus()}
+let offT=0;function renderOff(){const n=Date.now();if(n-offT>400){offT=n;H.render()}}
+const mb=n=>n>=1024?(n/1024).toFixed(1)+' GB':Math.round(n)+' MB';
+function offlinePanel(){
+  if(!canOffline())return'';
+  const st=OFF.all?`${OFF.savedAll} of ${OFF.all} card images saved${OFF.usage!=null?` · using ${mb(OFF.usage/1048576)} on this device`:''}`:'Checking…';
+  const prog=OFF.busy?`<div class="offbar"><i style="width:${OFF.total?Math.round(OFF.done/OFF.total*100):0}%"></i></div><p class="muted">Downloading ${OFF.done} of ${OFF.total}${OFF.err?` · ${OFF.err} failed (will retry next time)`:''}. Keep the app open.</p>`:OFF.full?'<p class="bad">This device has no more space for card images. The ones saved so far will work offline.</p>':'';
+  const restAll=Math.max(0,OFF.all-(OFF.savedAll||0)),restPl=Math.max(0,OFF.player-(OFF.savedPl||0));
+  return `<section class="offp"><h2>Offline play</h2><p class="muted">${st}. The game and card texts always work offline; images you have not saved show as text cards.</p>${prog}
+   <div class="btns">${OFF.busy?'<button class="ghost" id="off-stop">Pause</button>':`${restPl?`<button class="ghost" id="off-pl">Player cards · ${restPl} images, about ${mb(restPl*AVG_MB)}</button>`:''}${restAll?`<button class="gold" id="off-all">All cards · ${restAll} images, about ${mb(restAll*AVG_MB)}</button>`:'<span class="muted">All card images are saved.</span>'}`}</div></section>`}
+function offAskBox(){
+  if(!ui.offAsk||OFF.busy||!OFF.all)return'';const restAll=OFF.all-(OFF.savedAll||0),restPl=OFF.player-(OFF.savedPl||0);
+  return `<div class="modal"><div class="box sm"><div class="ph2"><h3>Play offline?</h3></div>
+   <p>To play without internet, the card images need to be saved on this device. The game itself and the card texts already work offline.</p>
+   <div class="dpick"><button class="dp" id="off-all2">All cards<small>${restAll} images · about ${mb(restAll*AVG_MB)}</small></button><button class="dp" id="off-pl2">Only player cards<small>${restPl} images · about ${mb(restPl*AVG_MB)} · encounter images saved as you play</small></button></div>
+   <p class="muted">Sizes are estimates. You can change this later at the bottom of the Play page.</p>
+   <div class="btns"><button class="ghost" id="off-no">Not now</button></div></div></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=t.id;
+  if(id==='off-all'||id==='off-all2'){offDownload('all');H.render()}else if(id==='off-pl'||id==='off-pl2'){offDownload('player');H.render()}
+  else if(id==='off-stop'){OFF.busy=false;H.render()}else if(id==='off-no'){ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}H.render()}});
+if(canOffline())setTimeout(()=>offStatus().then(()=>{let asked=null;try{asked=localStorage.getItem('mk.offAsked')}catch(e){}if(!asked&&OFF.savedAll<OFF.all*0.9){ui.offAsk=true;H.render()}}).catch(()=>{}),1200);

@@ -16,10 +16,10 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>{const net=fetch(req).then(r=>{if(r.ok){const cp=r.clone();caches.open(APP).then(c=>c.put(req,cp))}return r}).catch(()=>hit);return hit||net}));return}
   // card images and fonts: keep forever once seen
   const store=/amazonaws\.com$/.test(u.hostname)?IMG:/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)?FONT:null;
-  if(store)e.respondWith(caches.open(store).then(c=>c.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok||r.type==='opaque')c.put(req,r.clone());return r}).catch(()=>hit||Response.error()))));
+  if(store)e.respondWith(caches.open(store).then(c=>c.match(req).then(hit=>hit||(store===IMG?fetch(req.url,{mode:'cors',credentials:'omit'}).then(r=>r.ok?r:Promise.reject()).catch(()=>fetch(req)):fetch(req)).then(r=>{if(r.ok||r.type==='opaque')c.put(req,r.clone());return r}).catch(()=>hit||Response.error()))));
 });
 // the page can ask to save the images of a whole game ahead of time
 self.addEventListener('message',e=>{
   const d=e.data||{};if(d.type!=='cache-images')return;
-  e.waitUntil(caches.open(IMG).then(async c=>{let n=0;for(const url of d.urls){try{if(!(await c.match(url))){const r=await fetch(url,{mode:'no-cors'});if(r.ok||r.type==='opaque'){await c.put(url,r);n++}}}catch(err){}}
+  e.waitUntil(caches.open(IMG).then(async c=>{let n=0;for(const url of d.urls){try{if(!(await c.match(url))){const r=await fetch(url,{mode:'cors',credentials:'omit'}).then(x=>x.ok?x:Promise.reject()).catch(()=>fetch(url,{mode:'no-cors'}));if(r.ok||r.type==='opaque'){await c.put(url,r);n++}}}catch(err){}}
     const all=await self.clients.matchAll();for(const cl of all)cl.postMessage({type:'images-cached',n,total:d.urls.length})}))});
