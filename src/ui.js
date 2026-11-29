@@ -330,7 +330,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():''));
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
@@ -484,7 +484,7 @@ async function offDownload(which){OFF.full=false;
   OFF.total=list.length;OFF.done=0;OFF.which=which;H.render();
   const c=await caches.open(IMGCACHE);let i=0;
   const worker=async()=>{while(OFF.busy&&i<list.length){const u=list[i++];try{const r=await getImg(u);if(r&&(r.ok||r.type==='opaque'))await c.put(u,r);else OFF.err++}catch(e){OFF.err++;if(e&&e.name==='QuotaExceededError'){OFF.busy=false;OFF.full=true}}OFF.done++;if(OFF.done%10===0||OFF.done===OFF.total)renderOff()}};
-  await Promise.all(Array.from({length:6},worker));OFF.busy=false;await offStatus()}
+  await Promise.all(Array.from({length:6},worker));const stopped=OFF.done<OFF.total;OFF.busy=false;OFF.msg=OFF.full?'Download stopped: no more space on this device.':stopped?`Download paused at ${OFF.done} of ${OFF.total}. Resume it from the bottom of the Play page.`:`Done: ${OFF.done-OFF.err} card images saved for offline play.${OFF.err?' '+OFF.err+' failed and will be retried next time.':''}`;await offStatus()}
 let offT=0;function renderOff(){const n=Date.now();if(n-offT>400){offT=n;H.render()}}
 const mb=n=>n>=1024?(n/1024).toFixed(1)+' GB':Math.round(n)+' MB';
 function offlinePanel(){
@@ -494,6 +494,11 @@ function offlinePanel(){
   const restAll=Math.max(0,OFF.all-(OFF.savedAll||0)),restPl=Math.max(0,OFF.player-(OFF.savedPl||0));
   return `<section class="offp"><h2>Offline play</h2><p class="muted">${st}. The game and card texts always work offline; images you have not saved show as text cards.</p>${prog}
    <div class="btns">${OFF.busy?'<button class="ghost" id="off-stop">Pause</button>':`${restPl?`<button class="ghost" id="off-pl">Player cards · ${restPl} images, about ${mb(restPl*AVG_MB)}</button>`:''}${restAll?`<button class="gold" id="off-all">All cards · ${restAll} images, about ${mb(restAll*AVG_MB)}</button>`:'<span class="muted">All card images are saved.</span>'}`}</div></section>`}
+function offProgress(){
+  if(OFF.busy){const pc=OFF.total?Math.round(OFF.done/OFF.total*100):0;
+    return `<div class="offdl" role="status"><div><b>Downloading card images</b><span>${OFF.done} of ${OFF.total} · ${pc}%${OFF.err?` · ${OFF.err} failed`:''}</span></div><div class="offbar"><i style="width:${pc}%"></i></div><button class="ghost sm" id="off-stop">Pause</button></div>`}
+  if(OFF.msg)return `<div class="offdl done" role="status"><div><b>${esc(OFF.msg)}</b></div><button class="ghost sm" id="off-ok">OK</button></div>`;
+  return''}
 function offAskBox(){
   if(!ui.offAsk||OFF.busy||!OFF.all)return'';const restAll=OFF.all-(OFF.savedAll||0),restPl=OFF.player-(OFF.savedPl||0);
   return `<div class="modal"><div class="box sm"><div class="ph2"><h3>Play offline?</h3></div>
@@ -503,5 +508,5 @@ function offAskBox(){
    <div class="btns"><button class="ghost" id="off-no">Not now</button></div></div></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=t.id;
   if(id==='off-all'||id==='off-all2'){offDownload('all');H.render()}else if(id==='off-pl'||id==='off-pl2'){offDownload('player');H.render()}
-  else if(id==='off-stop'){OFF.busy=false;H.render()}else if(id==='off-no'){ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}H.render()}});
+  else if(id==='off-stop'){OFF.busy=false;H.render()}else if(id==='off-ok'){OFF.msg=null;H.render()}else if(id==='off-no'){ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}H.render()}});
 if(canOffline())setTimeout(()=>offStatus().then(()=>{let asked=null;try{asked=localStorage.getItem('mk.offAsked')}catch(e){}if(!asked&&OFF.savedAll<OFF.all*0.9){ui.offAsk=true;H.render()}}).catch(()=>{}),1200);

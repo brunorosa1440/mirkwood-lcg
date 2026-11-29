@@ -217,6 +217,8 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
 .more button:hover,.more a:hover{background:#ffffff12}.ib.on{border-color:var(--gold)}
 .offp{margin-top:28px;border-top:1px solid var(--line);padding-top:6px}.offp .btns{justify-content:flex-start}
 .offbar{height:10px;border-radius:999px;background:#2b2520;overflow:hidden;margin:10px 0 4px}.offbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.offdl{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:80;width:min(520px,calc(100vw - 24px));display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;background:var(--pan);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px #000c}
+.offdl b{display:block;font-size:15px}.offdl span{color:var(--mut);font-size:13px}.offdl .offbar{grid-column:1;margin:4px 0 0}.offdl button{grid-row:1/3;grid-column:2}.offdl.done{grid-template-columns:1fr auto}.offdl.done button{grid-row:auto}
 .rotate{display:none}.upright{display:none}
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
   #app:not(.need-land) .upright{display:flex;position:fixed;inset:0;z-index:60;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--mut);gap:10px}
@@ -781,7 +783,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.11.29-0110</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.11.29-0112</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1004,7 +1006,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():''));
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 };
@@ -1121,7 +1123,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.11.29-0110';
+{const VER='2026.11.29-0112';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1158,7 +1160,7 @@ async function offDownload(which){OFF.full=false;
   OFF.total=list.length;OFF.done=0;OFF.which=which;H.render();
   const c=await caches.open(IMGCACHE);let i=0;
   const worker=async()=>{while(OFF.busy&&i<list.length){const u=list[i++];try{const r=await getImg(u);if(r&&(r.ok||r.type==='opaque'))await c.put(u,r);else OFF.err++}catch(e){OFF.err++;if(e&&e.name==='QuotaExceededError'){OFF.busy=false;OFF.full=true}}OFF.done++;if(OFF.done%10===0||OFF.done===OFF.total)renderOff()}};
-  await Promise.all(Array.from({length:6},worker));OFF.busy=false;await offStatus()}
+  await Promise.all(Array.from({length:6},worker));const stopped=OFF.done<OFF.total;OFF.busy=false;OFF.msg=OFF.full?'Download stopped: no more space on this device.':stopped?`Download paused at ${OFF.done} of ${OFF.total}. Resume it from the bottom of the Play page.`:`Done: ${OFF.done-OFF.err} card images saved for offline play.${OFF.err?' '+OFF.err+' failed and will be retried next time.':''}`;await offStatus()}
 let offT=0;function renderOff(){const n=Date.now();if(n-offT>400){offT=n;H.render()}}
 const mb=n=>n>=1024?(n/1024).toFixed(1)+' GB':Math.round(n)+' MB';
 function offlinePanel(){
@@ -1168,6 +1170,11 @@ function offlinePanel(){
   const restAll=Math.max(0,OFF.all-(OFF.savedAll||0)),restPl=Math.max(0,OFF.player-(OFF.savedPl||0));
   return `<section class="offp"><h2>Offline play</h2><p class="muted">${st}. The game and card texts always work offline; images you have not saved show as text cards.</p>${prog}
    <div class="btns">${OFF.busy?'<button class="ghost" id="off-stop">Pause</button>':`${restPl?`<button class="ghost" id="off-pl">Player cards · ${restPl} images, about ${mb(restPl*AVG_MB)}</button>`:''}${restAll?`<button class="gold" id="off-all">All cards · ${restAll} images, about ${mb(restAll*AVG_MB)}</button>`:'<span class="muted">All card images are saved.</span>'}`}</div></section>`}
+function offProgress(){
+  if(OFF.busy){const pc=OFF.total?Math.round(OFF.done/OFF.total*100):0;
+    return `<div class="offdl" role="status"><div><b>Downloading card images</b><span>${OFF.done} of ${OFF.total} · ${pc}%${OFF.err?` · ${OFF.err} failed`:''}</span></div><div class="offbar"><i style="width:${pc}%"></i></div><button class="ghost sm" id="off-stop">Pause</button></div>`}
+  if(OFF.msg)return `<div class="offdl done" role="status"><div><b>${esc(OFF.msg)}</b></div><button class="ghost sm" id="off-ok">OK</button></div>`;
+  return''}
 function offAskBox(){
   if(!ui.offAsk||OFF.busy||!OFF.all)return'';const restAll=OFF.all-(OFF.savedAll||0),restPl=OFF.player-(OFF.savedPl||0);
   return `<div class="modal"><div class="box sm"><div class="ph2"><h3>Play offline?</h3></div>
@@ -1177,7 +1184,7 @@ function offAskBox(){
    <div class="btns"><button class="ghost" id="off-no">Not now</button></div></div></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=t.id;
   if(id==='off-all'||id==='off-all2'){offDownload('all');H.render()}else if(id==='off-pl'||id==='off-pl2'){offDownload('player');H.render()}
-  else if(id==='off-stop'){OFF.busy=false;H.render()}else if(id==='off-no'){ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}H.render()}});
+  else if(id==='off-stop'){OFF.busy=false;H.render()}else if(id==='off-ok'){OFF.msg=null;H.render()}else if(id==='off-no'){ui.offAsk=false;try{localStorage.setItem('mk.offAsked','1')}catch(e){}H.render()}});
 if(canOffline())setTimeout(()=>offStatus().then(()=>{let asked=null;try{asked=localStorage.getItem('mk.offAsked')}catch(e){}if(!asked&&OFF.savedAll<OFF.all*0.9){ui.offAsk=true;H.render()}}).catch(()=>{}),1200);
 
 // ===== Manual mode: a free table, the player moves everything =====
