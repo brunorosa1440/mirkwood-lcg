@@ -79,8 +79,14 @@ function mReveal(k='edeck'){if(!mRefillEnc(k))return mLog('The encounter deck is
 function mShadow(e){if(!mRefillEnc())return;const s=M.z.edeck.shift();s.down=true;e.shadow.push(s);mLog(`Shadow card dealt to ${mN(e)}.`)}
 function mNextStage(){
   const q=M.z.quest[0];
-  if(q){M.z.quest.shift();M.z.victory.push(mclean(q))}
+  if(q){M.z.quest.shift();M.z.victory.push(mclean(q));(M.qhist=M.qhist||[]).push(q.uid)}
   const n=M.z.questDeck.shift();if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
+function mPrevStage(){
+  const h=M.qhist||[];let uid=h.pop();let p=uid&&M.z.victory.find(c=>c.uid===uid);
+  if(!p)p=[...M.z.victory].reverse().find(c=>mcd(c).type==='Quest');
+  if(!p)return mLog('There is no previous stage.');
+  const q=M.z.quest[0];if(q&&mcd(q).type==='Quest'){M.z.quest.shift();q.side=0;mclean(q);M.z.questDeck.unshift(q)}
+  M.z.victory=M.z.victory.filter(c=>c!==p);p.side=MC[p.id]&&MC[p.id].length>1?1:0;M.z.quest.unshift(p);mLog(`Back to the previous stage: ${mN(p)}.`)}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
   i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
 
@@ -169,7 +175,7 @@ function mZoomBox(){
   else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(base(zone))?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(base(zone))?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${base(zone)==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
-  if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
+  if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}${(M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest')?'<button class="ghost sm" id="m-pstage">Previous stage</button>':''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
   btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==base(zone)||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
@@ -189,7 +195,7 @@ function mPileBox(){
 function mMullBox(){
   const hp=ui.mmull===2?2:1,hand=M.z[PZ('hand',hp)],z=ui.mmz&&hand.find(c=>c.uid===ui.mmz);
   const body=z?`<div class="mullzoom"><div class="big"><div class="slot"><div class="card">${face(mcd(z))}${imgTag(mcd(z))}</div></div></div><div class="ztext">${zTextD(mcd(z))}</div></div>`
-    :`<p>Tap a card to read it. Mulligan shuffles your hand back and draws 6 new cards.</p><div class="mullgrid">${hand.map(c=>{const d=mcd(c);return `<div class="card" data-mmz="${c.uid}" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div>`}).join('')}</div>`;
+    :`<p>Tap a card to read it. Mulligan shuffles your hand back and draws 6 new cards.</p><div class="mullrow">${hand.map(c=>{const d=mcd(c);return `<div class="card" data-mmz="${c.uid}" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div>`}).join('')}</div>`;
   return `<div class="modal"><div class="box mullbox"><div class="ph2"><h3>Opening hand${pl2()?' · Player '+hp:''}</h3><div class="mbtns">${z?'<button class="gold" id="m-mzx2">Back to the hand</button>':'<button class="ghost" id="m-mull2">Mulligan</button><button class="gold" id="m-keep">Keep</button>'}</div></div>${body}</div></div>`}
 // ---------- campaign log ----------
 function mCampBox(){
@@ -212,7 +218,7 @@ function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earn
 // ---------- input ----------
 function mClick(e,t){
   const id=t.id;
-  if(t.dataset.mpile){ui.mpileView=t.dataset.mpile;ui.msearch=false;H.render();return true}
+  {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){ui.mpileView=pl.dataset.mpile;ui.msearch=false;H.render();return true}}
   if(id==='m-px'){ui.mpileView=null;H.render();return true}
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
@@ -250,8 +256,8 @@ function mClick(e,t){
   if(c){
     const Z={'m-exh':()=>{c.exh=!c.exh;if(!c.exh)c.com=false},'m-flip':()=>{if(MC[c.id]&&MC[c.id].length>1&&!mWhere(c).shadowOf)c.side=c.side?0:1;else c.down=!c.down},
       'm-com':()=>{c.com=!c.com;if(c.com)c.exh=true},'m-shd':()=>mShadow(c),'m-det':()=>{const w=mWhere(c);mDetach(c);M.z[w.zone].push(c)},
-      'm-stage':()=>mNextStage()};
-    if(Z[id]){mAct(Z[id]);if(id==='m-stage')ui.mzoom=null;H.render();return true}
+      'm-stage':()=>mNextStage(),'m-pstage':()=>mPrevStage()};
+    if(Z[id]){mAct(Z[id]);if(id==='m-stage'||id==='m-pstage')ui.mzoom=null;H.render();return true}
     if(id==='m-att'){ui.mpick={src:c.uid};ui.mzoom=null;H.render();return true}
     if(t.dataset.mtok){const[key,dv]=t.dataset.mtok.split(':');mAct(()=>{c[key]+=+dv;if(['dmg','res','prog'].includes(key))c[key]=Math.max(0,c[key])});return true}
     if(t.dataset.mmove){const[z2,how]=t.dataset.mmove.split(':');ui.mzoom=null;mAct(()=>{mMove(c,z2,how==='top');if(how==='shuffle'){shuffle(M.z[z2]);mLog(`${MZ[z2]} shuffled.`)}});return true}
