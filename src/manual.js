@@ -1,7 +1,8 @@
 // ===== Manual mode: a free table, the player moves everything =====
 let M=null;
-const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Second encounter deck',ediscard:'Encounter discard',staging:'Staging area',active:'Active location',engaged:'Engaged',heroes:'Heroes',play:'Play area',hand:'Hand',deck:'Deck',discard:'Discard',hand2:'Hand (P2)',deck2:'Deck (P2)',discard2:'Discard (P2)',victory:'Victory display',setAside:'Set aside'};
-const PZ=(b,p)=>p===2?b+'2':b,own=c=>c.o||1,base=k=>({hand2:'hand',deck2:'deck',discard2:'discard'}[k]||k);
+const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Second encounter deck',ediscard:'Encounter discard',staging:'Staging area',active:'Active location',engaged:'Engaged',heroes:'Heroes',play:'Play area',hand:'Hand',deck:'Deck',discard:'Discard',hand2:'Hand (P2)',heroes2:'Heroes (P2)',play2:'Play area (P2)',engaged2:'Engaged (P2)',deck2:'Deck (P2)',discard2:'Discard (P2)',victory:'Victory display',setAside:'Set aside'};
+const PZ=(b,p)=>p===2?b+'2':b,own=c=>c.o||1,base=k=>({hand2:'hand',deck2:'deck',discard2:'discard',heroes2:'heroes',play2:'play',engaged2:'engaged'}[k]||k);
+const bothZ=b=>[...M.z[b],...(M.z[b+'2']||[])];
 const MPH=['Resource','Planning','Quest','Travel','Encounter','Combat','Refresh'];
 const OUT=['hand','deck','discard','hand2','deck2','discard2','edeck','edeck2','ediscard','victory','setAside','questDeck']; // tokens are cleared when a card goes here
 const mcd=c=>mdef(c.id,c.side||0);
@@ -17,7 +18,7 @@ function mLog(m){M.log.push({m,r:M.round});if(M.log.length>300)M.log.shift()}
 function mWP(c){return Math.max(0,(mcd(c).w||0)+c.mw)}
 const mThr=c=>Math.max(0,(mcd(c).thr||0)+c.mt);
 const mStagingThreat=()=>M.z.staging.filter(c=>!c.down).reduce((t,c)=>t+mThr(c),0);
-const mCommitted=()=>[...M.z.heroes,...M.z.play].filter(c=>c.com).reduce((t,c)=>t+mWP(c),0);
+const mCommitted=()=>[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com).reduce((t,c)=>t+mWP(c),0);
 
 // ---------- setup ----------
 function mNew(sc,decks,camp){
@@ -33,10 +34,10 @@ function mNew(sc,decks,camp){
   if(M.z.questDeck.length)M.z.quest.push(M.z.questDeck.shift());
   shuffle(M.z.edeck);shuffle(M.z.edeck2);
   decks.forEach((deck,i)=>{const p=i+1,dk=PZ('deck',p);
-    for(const id of deck.heroes){const c=mk2(id);c.o=p;M.z.heroes.push(c)}
+    for(const id of deck.heroes){const c=mk2(id);c.o=p;M.z[PZ('heroes',p)].push(c)}
     for(const[id,q]of deck.cards)for(let n=0;n<q;n++){const c=mk2(id);c.o=p;M.z[dk].push(c)}
     shuffle(M.z[dk]);
-    const t=M.z.heroes.filter(c=>own(c)===p&&mcd(c).type==='Hero').reduce((a,c)=>a+(mcd(c).cost||0),0);
+    const t=M.z[PZ('heroes',p)].filter(c=>mcd(c).type==='Hero').reduce((a,c)=>a+(mcd(c).cost||0),0);
     if(p===1)M.threat=t;else M.threat2=t;
     M.z[PZ('hand',p)]=M.z[dk].splice(0,6)});
   if(camp){const cs=CP.sets.find(x=>x.id===camp.set);M.camp={id:camp.id,set:camp.set};
@@ -66,8 +67,9 @@ function mMove(c,zone,top=false){
   if(out)c.att=[];
   if(['hand','deck','discard'].includes(base(zone))&&!isPlayerCard(c))zone=base(zone)==='discard'?'ediscard':base(zone);
   else if(['hand','deck','discard'].includes(base(zone)))zone=PZ(base(zone),own(c));
-  if(zone==='engaged'&&!isPlayerCard(c))c.o=eng||c.o||M.ap||1;
-  if(zone==='quest'||zone==='staging'||zone==='engaged'||zone==='active'||zone==='heroes'||zone==='play')c.down=false;
+  if(base(zone)==='engaged'&&!isPlayerCard(c)){c.o=eng||(zone==='engaged2'?2:zone==='engaged'&&eng==null?M.ap||1:1);zone=PZ('engaged',c.o)}
+  else if(['heroes','play','engaged'].includes(base(zone))&&isPlayerCard(c))zone=PZ(base(zone),own(c));
+  if(['quest','staging','engaged','active','heroes','play'].includes(base(zone)))c.down=false;
   top?M.z[zone].unshift(c):M.z[zone].push(c);
   mLog(`${mN(c)} → ${MZ[zone]}${top&&zone!=='hand'?' (top)':''}.`)}
 function mAttach(c,host){mDetach(c);c.down=false;host.att.push(c);mLog(`${mN(c)} attached to ${mN(host)}.`)}
@@ -84,12 +86,12 @@ function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round
 
 // ---------- rendering ----------
 function mcardEl(c,o={}){
-  const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(wz),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
+  const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(base(wz)),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
   if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
   if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&c.mt)b.push(`<em class="bd thr" title="Threat (printed ${d.thr||0})">${I.threat}${mThr(c)}</em>`);
-  if(wz==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
+  if(base(wz)==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
   else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
   if(c.com)b.push('<em class="bd com">Quest</em>');
@@ -97,7 +99,7 @@ function mcardEl(c,o={}){
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
   const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i}">${a.exh?'<i class="ax">exhausted</i>':''}<b>${esc(mN(a))}</b>${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
-  const cls=['card',pl2()&&(isPlayerCard(c)||wz==='engaged')&&!['hand','hand2'].includes(wz)?'o'+own(c):'',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
+  const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
   return `<div class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
@@ -111,9 +113,10 @@ function mboard(){
   const ap=M.ap||1,HK=PZ('hand',ap),HZ=Z[HK];
   const hand=cls=>zone(HK,cls+(pl2()?' p'+ap:''),`Hand${tagP(ap)} · ${HZ.length}`,HZ.map(c=>mcardEl(c,{zone:HK})).join('')||'<p class="muted">This hand is empty.</p>');
   const piles=pz(PZ('deck',ap),'Deck'+tagP(ap))+pz(PZ('discard',ap),'Discard'+tagP(ap),'up')+pz('victory','Victory','up')+(Z.setAside.length?pz('setAside','Set aside','up'):'');
-  const play=zone('play','z-play grow','Play area',list('play'));
+  const pc=pl2()?' p'+ap:'',PK=PZ('play',ap),HEK=PZ('heroes',ap),EK=PZ('engaged',ap);
+  const play=zone(PK,'z-play grow'+pc,'Play area'+tagP(ap),list(PK));
   const ph=M.phase;
-  const quick=ph==='Resource'?`<button class="ghost" id="m-collect" title="Each hero gains 1 resource and you draw 1 card">Collect</button>`:ph==='Refresh'?`<button class="ghost" id="m-refresh" title="Ready every card and raise your threat by 1">Ready all</button>`:ph==='Combat'&&Z.engaged.length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...Z.heroes,...Z.play].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
+  const quick=ph==='Resource'?`<button class="ghost" id="m-collect" title="Each hero gains 1 resource and you draw 1 card">Collect</button>`:ph==='Refresh'?`<button class="ghost" id="m-refresh" title="Ready every card and raise your threat by 1">Ready all</button>`:ph==='Combat'&&bothZ('engaged').length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...bothZ('heroes'),...bothZ('play')].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
   const prompt=pick?`<span class="wt pickt">Tap the card to attach ${esc(mN(mFind(pick.src)))} to</span><button class="ghost" id="m-pickx">Cancel</button>`:`<span class="wt"></span>${quick}`;
   return `<div class="board" data-manual>
    <div class="brow r1">
@@ -123,9 +126,9 @@ function mboard(){
      ${zone('staging','z-staging grow','Staging',list('staging'),`<em class="bd thrT" title="Total threat in the staging area">${I.threat}${mStagingThreat()}</em>`)}
    </div>
    <div class="brow r2">
-     ${zone('heroes','z-heroes grow','Heroes',list('heroes'))}
+     ${zone(HEK,'z-heroes grow'+pc,'Heroes'+tagP(ap),list(HEK))}
      ${zone('active','z-loc','Location',list('active'))}
-     ${zone('engaged','z-eng grow','Engaged',list('engaged'))}
+     ${zone(EK,'z-eng grow'+pc,'Engaged'+tagP(ap)+(pl2()&&Z[PZ('engaged',3-ap)].length?` · P${3-ap} has ${Z[PZ('engaged',3-ap)].length}`:''),list(EK))}
    </div>
    ${desk()?`<div class="brow r3">${play}</div><div class="brow r4">${hand('z-hand grow')}${piles}</div>`:`<div class="brow r3">${ui.hand?hand('z-play z-hand grow'):play}${piles}</div>`}
   </div>
@@ -144,7 +147,7 @@ function mboard(){
   </footer>
   ${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mPayPanel(c){
-  const d=mcd(c),cost=d.cost||0,ps=M.z.heroes.filter(h=>mcd(h).type==='Hero'&&own(h)===own(c)&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
+  const d=mcd(c),cost=d.cost||0,ps=M.z[PZ('heroes',own(c))].filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
   return `<div class="pay"><div class="payh"><b>Pay ${cost} ${esc(d.sphere==='Neutral'?'from any heroes':d.sphere||'')}</b><span class="${sum===cost?'okc':''}">${sum} of ${cost}</span></div>
    ${ps.map(h=>{const n=ui.alloc[h.uid]||0;return `<div class="prow">${coin(mcd(h).sphere)}<b>${esc(mN(h))}</b><small>has ${h.res}</small><button data-mpdec="${h.uid}" ${n?'':'disabled'} aria-label="Less">−</button><b class="pn">${n}</b><button data-mpinc="${h.uid}" ${n<h.res&&sum<cost?'':'disabled'} aria-label="More">+</button></div>`}).join('')||'<p class="muted">No hero of this sphere.</p>'}</div>`}
@@ -163,11 +166,11 @@ function mZoomBox(){
     :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['mw','WP'],['ma','ATK'],['md','DEF'],['res','Resources']]
     :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']];
   if(zone==='quest'&&!w.host)btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`);
-  else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(zone)?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(zone)?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${zone==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
+  else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(base(zone))?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(base(zone))?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${base(zone)==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
   if(w&&w.shadowOf)btns.push(`<div class="acts"><button class="ghost sm" id="m-flip">${c.down?'Reveal':'Turn face down'}</button></div>`);
   if(zone==='quest')btns.push(`<div class="acts">${multi?`<button class="ghost sm" id="m-flip">Flip to side ${c.side?'A':'B'}</button>`:''}<button class="gold sm" id="m-stage">Next stage${M.z.questDeck.length?'':' (none left)'}</button></div>`);
-  btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==zone||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
+  btns.push(`<p class="mvl">Move to</p><div class="acts">${dests.filter(([k])=>k!==base(zone)||k==='deck'||k==='edeck'||k.startsWith('engaged@')).map(([k,l,t])=>mv(k,l,t)).join('')}</div>`);
   return `<div class="modal" id="zbg"><div class="box zoom"><div class="ph2"><h3>${esc(d.name)}${w&&w.zone?` <small class="muted">· ${esc(MZ[w.zone])}</small>`:''}</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
 const mcdSide=(c,s)=>MC[c.id]&&MC[c.id][s]&&MC[c.id][s].side;
@@ -202,7 +205,7 @@ function mCampBox(){
    <div class="fld"><label for="cnotes">Notes</label><textarea id="cnotes" rows="2" class="search">${esc(r.notes)}</textarea></div>
    <div class="btns"><button class="ghost" id="m-cx2">Cancel</button><button class="gold" id="m-csave">Save to the campaign log</button></div></div></div>`}
 function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earned:[],penalty:0,notes:''};
-  const heroDmg=mAll().filter(c=>mcd(c).type==='Hero'&&M.z.heroes.includes(c)).reduce((t,c)=>t+c.dmg,0);
+  const heroDmg=mAll().filter(c=>mcd(c).type==='Hero'&&bothZ('heroes').includes(c)).reduce((t,c)=>t+c.dmg,0);
   const vp=M.z.victory.reduce((t,c)=>t+(mcd(c).vp||0),0);
   const fallen=new Set(c.fallen);for(const h of[...M.z.discard,...M.z.discard2])if(mcd(h).type==='Hero')fallen.add(mN(h));
   ui.mcamp={res:'won',score:Math.max(0,M.threat+(M.np===2?M.threat2:0)+heroDmg+10*Math.max(1,M.round)-vp),pen:c.penalty||0,fallen:[...fallen],earned:[...c.earned],notes:c.notes||''}}
@@ -232,11 +235,11 @@ function mClick(e,t){
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView;
   const ap=M.ap||1,kb=base(k||'');
-  const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...M.z.heroes,...M.z.play].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
-    'm-collect':()=>{for(const h of M.z.heroes)if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
+  const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
+    'm-collect':()=>{for(const h of bothZ('heroes'))if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
     'm-refresh':()=>{for(const c of mAll()){c.exh=false;c.com=false}M.threat++;if(pl2())M.threat2++;mLog(`All cards ready. Threat +1${pl2()?' for each player':''}.`)},
-    'm-shadows':()=>{for(const e of M.z.engaged)mShadow(e)},
-    'm-uncommit':()=>{for(const c of[...M.z.heroes,...M.z.play])c.com=false},
+    'm-shadows':()=>{for(const e of bothZ('engaged'))mShadow(e)},
+    'm-uncommit':()=>{for(const c of[...bothZ('heroes'),...bothZ('play')])c.com=false},
     'm-draw':()=>mDraw(1),'m-shuf':()=>{shuffle(M.z[k]);mLog(`${MZ[k]} shuffled.`)},
     'm-disctop':()=>{const c=M.z[k][0];if(c)mMove(c,kb==='deck'?'discard':'ediscard')},
     'm-mull':()=>{const dk=PZ('deck',ap),hk=PZ('hand',ap);M.z[dk].push(...M.z[hk]);M.z[hk]=[];shuffle(M.z[dk]);M.z[hk]=M.z[dk].splice(0,6);mLog('Mulligan.')},
@@ -257,11 +260,11 @@ function mClick(e,t){
     if(t.dataset.mplay){const pay=t.dataset.mplay==='pay',t2=mcd(c).type;ui.mzoom=null;
       mAct(()=>{if(pay)for(const[u,n]of Object.entries(ui.alloc)){const h=mFind(u);if(h&&n)h.res-=n}
         mLog(`You play ${mN(c)}${pay&&mcd(c).cost?' (paid)':''}.`);
-        if(t2==='Event')mMove(c,'discard');else if(t2==='Attachment'){mDetach(c);M.z.play.push(c)}else mMove(c,'play')});
+        if(t2==='Event')mMove(c,'discard');else if(t2==='Attachment'){mDetach(c);M.z[PZ('play',own(c))].push(c)}else mMove(c,'play')});
       if(t2==='Attachment'){ui.mpick={src:c.uid}}H.render();return true}}
   if(t.dataset.uid){const c2=mFind(t.dataset.uid);if(!c2)return true;
     if(ui.mpick){const src=mFind(ui.mpick.src);if(src&&c2!==src&&!t.closest('.modal')){ui.mpick=null;mAct(()=>mAttach(src,c2));return true}}
-    ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z.heroes.filter(h=>own(h)===own(c2)&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
+    ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
     H.render();return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
