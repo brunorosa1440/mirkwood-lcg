@@ -140,8 +140,7 @@ function mboard(){
   </div>
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
-    <a class="ib btn ghost" href="#play">Menu</a>
-    <button class="ib" id="tlog" aria-label="Game log">${ui.log?'✕':'☰'}</button>
+    <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
     <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}

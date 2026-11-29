@@ -196,8 +196,7 @@ function board(){
   </div>
   ${ui.log?`<aside class="log">${G.log.slice(-80).reverse().map(l=>`<p class="${l.cls}">${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${inl?'picking':''}">
-    <a class="ib btn ghost" href="#play">Menu</a>
-    <button class="ib" id="tlog" aria-label="Game log">${ui.log?'✕':'☰'}</button>
+    <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
     <span class="chip thrc" title="Your threat">${I.threat}${G.threat}</span>
     <span class="chip wpc" title="${wpT}">${I.will}${wp}</span>
     <span class="ph">${G.round?'R'+G.round+' · ':''}${esc(G.phase)}${G.over?' · over':''}</span>
@@ -325,8 +324,12 @@ function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return
 
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value;if(e.target.id==='bq'){ui.bq=e.target.value;H.render();const b=document.getElementById('bq');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}});
 document.addEventListener('click',e=>{
+  if(ui.more&&!e.target.closest('.more,#tmore')){ui.more=false;H.render();if(!e.target.closest('button,[data-uid],.pile'))return}
   const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],[data-mpile],.pile,#zbg');if(!t)return;
   const id=t.id,P=pending;
+  if(id==='tmore'){if(ui.log){ui.log=false;ui.more=false}else ui.more=!ui.more;return H.render()}
+  if(id==='tlog'){ui.log=!ui.log;ui.more=false;return H.render()}
+  if(ui.more){ui.more=false;H.render();if(!t.closest('.more'))return}
   if(route()==='table'&&ui.mode==='manual'&&M&&mClick(e,t))return;
   if(t.dataset.rules){ui.setup.rules=t.dataset.rules;if(t.dataset.rules==='auto')ui.setup.pl=1;if(t.dataset.rules==='auto')ui.setup.diff='Normal';ui.setup.deck=t.dataset.rules==='auto'?'s:'+AUTO_DECK:ui.setup.deck;return H.render()}
   if(t.dataset.diff){ui.setup.diff=t.dataset.diff;return H.render()}
@@ -413,7 +416,7 @@ document.addEventListener('mouseover',e=>{
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>route()==='table'&&H.render(),120)});
-window.addEventListener('hashchange',()=>{if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});
+window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});
 
 // keep the table still: no pinch zoom, no double-tap zoom
 {const onTable=()=>route()==='table';
