@@ -339,7 +339,16 @@ H.render=function(){
   patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  if(r==='table')requestAnimationFrame(fitTable);else app.style.removeProperty('--ch');
 };
+// shrink the cards when they do not fit inside their zones (other browsers, zoom levels, window sizes)
+function fitTable(){const app=$('#app');app.style.removeProperty('--ch');
+  for(let i=0;i<4;i++){let over=0,ch=0;
+    for(const z of app.querySelectorAll('.zone,.hand')){const zr=z.getBoundingClientRect();if(!zr.height)continue;const lab=z.querySelector(':scope>label'),top=zr.top+(lab?lab.getBoundingClientRect().height-2:0);
+      for(const c of z.querySelectorAll('.card,.pile')){if(c.closest('.slot.exh,.att,.shd,.modal,.mullbox'))continue;const r=c.getBoundingClientRect();if(!r.height)continue;ch=Math.max(ch,r.height);
+        over=Math.max(over,r.bottom-(zr.bottom-3),top-r.top)}}
+    if(over<=0.5||!ch)return;
+    app.style.setProperty('--ch',Math.max(56,Math.floor(ch-over-1))+'px')}}
 let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
@@ -352,6 +361,7 @@ function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return
 
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value;if(e.target.id==='bq'){ui.bq=e.target.value;H.render();const b=document.getElementById('bq');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}});
 document.addEventListener('click',e=>{
+  if(ui.mpm&&!e.target.closest('.pmenu')){const pl=e.target.closest('[data-mpile]'),same=!pl||pl.dataset.mpile===ui.mpm.k;ui.mpm=null;if(same){H.render();return}}
   if(ui.more&&!e.target.closest('.more,#tmore')){ui.more=false;H.render();if(!e.target.closest('button,[data-uid],.pile'))return}
   const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],[data-mpile],.pile,#zbg');if(!t)return;
   const id=t.id,P=pending;
@@ -443,8 +453,8 @@ document.addEventListener('mouseover',e=>{
   hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')});
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>route()==='table'&&H.render(),120)});
-window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{$('#app').style.removeProperty('--ch');route()==='table'&&H.render()},120)});
+window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;ui.mpm=null;H.render()});
 
 // keep the table still: no pinch zoom, no double-tap zoom
 {const onTable=()=>route()==='table';

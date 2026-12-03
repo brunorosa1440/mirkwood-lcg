@@ -123,6 +123,9 @@ button.sc:hover{border-color:var(--gold)}
 /* mesa */
 #app.desk{--ch:clamp(80px,calc((100dvh - 74px)/4 - 18px),260px);--cw:calc(var(--ch)*.716)}
 #app.desk .wt{max-width:none}
+#app.is-board{background:radial-gradient(ellipse at 50% 45%,#0000 35%,#0b0806d9 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/900px 900px,linear-gradient(160deg,#3a2f22,#2a2118 55%,#1d1711)}
+#app.is-board .zone{background:linear-gradient(180deg,#1a1612c4,#120f0cb3);backdrop-filter:blur(1.5px)}
+#app.is-board .zone>label{background:#1f1a15}
 #app.is-board{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 .board{flex:1;display:flex;flex-direction:column;gap:6px;padding:6px var(--sx) 0;padding-top:max(6px,env(safe-area-inset-top));min-height:0}
 .brow{flex:1;display:flex;gap:6px;min-height:0}
@@ -136,6 +139,15 @@ button.sc:hover{border-color:var(--gold)}
 .pile .slot{padding:0}.pile .empty{width:100%;height:100%;border:1px dashed var(--line);border-radius:8px}
 .z-pile{flex:none}
 .z-hand{border-color:var(--gold);background:linear-gradient(180deg,#221c14,#15110d)}.z-hand>label{color:var(--gold);border-color:var(--gold);background:#221c14}
+#dragghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;margin:0;box-shadow:0 16px 36px #000c;border-color:var(--gold);transition:none;opacity:.96}
+#dragghost .bd,#dragghost .attb{display:none}
+.dragsrc{opacity:.35}html.dragging,html.dragging *{cursor:grabbing!important}
+#dropph{position:fixed;z-index:150;pointer-events:none;border:2px dashed #e8dcc4cc;border-radius:10px;background:#ffffff10;display:none}
+html.dragging #hov{display:none!important}
+#dropph.att{border-color:var(--gold);background:#c9a22722;border-style:solid}
+.pmenu{position:fixed;z-index:60;display:grid;gap:6px;padding:6px;border-radius:14px;background:#1b1713f2;border:1px solid #3a332b;box-shadow:0 10px 30px #000c;backdrop-filter:blur(6px)}
+.pmenu button{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;border-radius:9px;border:1px solid #3a332b;background:#25201b;color:var(--ink);font:500 14px Figtree,system-ui,sans-serif;text-align:left;cursor:pointer}
+.pmenu button:hover{background:#322a22;border-color:#5a4c3c}.pmenu svg{flex:none;color:#d9cdb8}
 .hand{position:fixed;left:var(--sx);right:var(--sx);bottom:58px;z-index:20;background:#16120fee;border:1px solid var(--gold);border-radius:14px;padding:18px 10px 10px;backdrop-filter:blur(6px)}
 .hand>label{position:absolute;top:-1px;left:12px;font:600 10px Figtree;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 .log{position:fixed;left:var(--sx);top:8px;bottom:62px;width:min(380px,70vw);z-index:25;overflow-y:auto;background:#120f0cf2;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px}
@@ -791,7 +803,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1355</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1406</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1023,7 +1035,16 @@ H.render=function(){
   patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  if(r==='table')requestAnimationFrame(fitTable);else app.style.removeProperty('--ch');
 };
+// shrink the cards when they do not fit inside their zones (other browsers, zoom levels, window sizes)
+function fitTable(){const app=$('#app');app.style.removeProperty('--ch');
+  for(let i=0;i<4;i++){let over=0,ch=0;
+    for(const z of app.querySelectorAll('.zone,.hand')){const zr=z.getBoundingClientRect();if(!zr.height)continue;const lab=z.querySelector(':scope>label'),top=zr.top+(lab?lab.getBoundingClientRect().height-2:0);
+      for(const c of z.querySelectorAll('.card,.pile')){if(c.closest('.slot.exh,.att,.shd,.modal,.mullbox'))continue;const r=c.getBoundingClientRect();if(!r.height)continue;ch=Math.max(ch,r.height);
+        over=Math.max(over,r.bottom-(zr.bottom-3),top-r.top)}}
+    if(over<=0.5||!ch)return;
+    app.style.setProperty('--ch',Math.max(56,Math.floor(ch-over-1))+'px')}}
 let lastDeck=null;
 H.save=()=>{try{localStorage.setItem('mk.save',JSON.stringify({scen:AUTO_SCEN,deck:lastDeck,round:G.round,state:saveState()}));localStorage.setItem('mk.current','auto')}catch(e){}};
 const clearSave=()=>{try{localStorage.removeItem('mk.save');localStorage.removeItem('mk.msave');localStorage.removeItem('mk.current')}catch(e){}};
@@ -1036,6 +1057,7 @@ function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return
 
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value;if(e.target.id==='bq'){ui.bq=e.target.value;H.render();const b=document.getElementById('bq');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}});
 document.addEventListener('click',e=>{
+  if(ui.mpm&&!e.target.closest('.pmenu')){const pl=e.target.closest('[data-mpile]'),same=!pl||pl.dataset.mpile===ui.mpm.k;ui.mpm=null;if(same){H.render();return}}
   if(ui.more&&!e.target.closest('.more,#tmore')){ui.more=false;H.render();if(!e.target.closest('button,[data-uid],.pile'))return}
   const t=e.target.closest('button,[data-uid],[data-def],[data-deck],[data-my],[data-mpile],.pile,#zbg');if(!t)return;
   const id=t.id,P=pending;
@@ -1127,8 +1149,8 @@ document.addEventListener('mouseover',e=>{
   hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')});
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>route()==='table'&&H.render(),120)});
-window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;H.render()});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{$('#app').style.removeProperty('--ch');route()==='table'&&H.render()},120)});
+window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;ui.mpm=null;H.render()});
 
 // keep the table still: no pinch zoom, no double-tap zoom
 {const onTable=()=>route()==='table';
@@ -1137,7 +1159,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.03-1355';
+{const VER='2026.12.03-1406';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1296,7 +1318,7 @@ function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round
 // ---------- rendering ----------
 function mcardEl(c,o={}){
   const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(base(wz)),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
-  if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
+  if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
   if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&c.mt)b.push(`<em class="bd thr" title="Threat (printed ${d.thr||0})">${I.threat}${mThr(c)}</em>`);
@@ -1307,10 +1329,10 @@ function mcardEl(c,o={}){
   if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
   const mods=[c.ma&&`${c.ma>0?'+':''}${c.ma} ATK`,c.md&&`${c.md>0?'+':''}${c.md} DEF`,wz!=='staging'&&c.mt&&`${c.mt>0?'+':''}${c.mt} threat`].filter(Boolean);
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
-  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
+  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
-  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}
@@ -1354,7 +1376,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z[PZ('heroes',own(c))].filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -1386,6 +1408,19 @@ function mZoomBox(){
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
 const mcdSide=(c,s)=>MC[c.id]&&MC[c.id][s]&&MC[c.id][s].side;
 function zTextD(d){return `<b class="zn">${esc(d.name)}</b><i>${esc(d.type)}${d.sphere?' · '+esc(d.sphere):''}${d.traits?.length?' · '+esc(d.traits.join('. ')):''}</i>${d.kw?`<p><b>${esc(d.kw)}</b></p>`:''}${d.text?`<p>${esc(icon(d.text))}</p>`:''}${d.shadow?`<p class="sh">${esc(icon(d.shadow))}</p>`:''}`}
+// small menu next to a deck (draw, reveal, search, shuffle...)
+const PIC={search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  shuf:'<path d="M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.8 0 3-1.3 4-3M14 9.5c1-1.4 2-2.5 3.5-2.5H21M18 4l3 3-3 3"/>',
+  draw:'<rect x="6" y="8" width="11" height="13" rx="2"/><path d="M12 2v8M9 5l3-3 3 3"/>',disc:'<rect x="6" y="3" width="11" height="13" rx="2"/><path d="M12 13v8M9 18l3 3 3-3"/>',
+  shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',mull:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'};
+const pic=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]}</svg>`;
+const PILE_HIDDEN=['deck','deck2','edeck','edeck2','questDeck'];
+function mPileMenu(){const m=ui.mpm;if(!m||!M.z[m.k])return'';const kb=base(m.k);
+  const it=({deck:[['m-draw','draw','Draw 1'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top'],...(M.round<1?[['m-mull','mull','Mulligan']]:[])],
+    edeck:[['m-rev','eye','Reveal'],['m-shadows','shd','Deal shadows'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top']],
+    edeck2:[['m-rev','eye','Reveal'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle']],questDeck:[['m-msearch','search','Search']]})[kb]||[['m-msearch','search','Search']];
+  const w=164,h=it.length*40+12,[l,t,r]=m.r,x=r+8+w<innerWidth?r+8:Math.max(8,l-8-w),y=Math.max(8,Math.min(t,innerHeight-h-8));
+  return `<div class="pmenu" style="left:${x}px;top:${y}px;width:${w}px">${it.map(([i,ic,tx])=>`<button id="${i}">${pic(ic)}<span>${tx}</span></button>`).join('')}</div>`}
 function mPileBox(){
   const k=ui.mpileView;if(!k)return'';const l=M.z[k];
   const acts=({deck:[['m-draw','Draw 1'],['m-shuf','Shuffle'],['m-disctop','Discard top'],...(M.round<1?[['m-mull','Mulligan']]:[])],
@@ -1423,7 +1458,12 @@ function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earn
 // ---------- input ----------
 function mClick(e,t){
   const id=t.id;
-  {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){ui.mpileView=pl.dataset.mpile;ui.msearch=false;H.render();return true}}
+  if(ui.mpm){const m=ui.mpm;
+    if(id==='m-msearch'){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;H.render();return true}
+}
+  {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){const k=pl.dataset.mpile;
+    if(PILE_HIDDEN.includes(k)){const r=pl.getBoundingClientRect();ui.mpm={k,r:[r.left,r.top,r.right,r.bottom]};H.render();return true}
+    ui.mpileView=k;ui.msearch=false;H.render();return true}}
   if(id==='m-px'){ui.mpileView=null;H.render();return true}
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
@@ -1444,7 +1484,7 @@ function mClick(e,t){
   if(id==='m-ap'){M.ap=3-(M.ap||1);mSave();H.render();return true}
   if(ui.mmull){if(t.dataset.mmz){ui.mmz=+t.dataset.mmz;H.render();return true}if(id==='m-mzx'||id==='m-mzx2'){ui.mmz=null;H.render();return true}if(t.dataset.uid)return true}
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
-  const k=ui.mpileView;
+  const k=ui.mpileView||(ui.mpm&&ui.mpm.k);if(ui.mpm&&t.closest('.pmenu'))ui.mpm=null;
   const ap=M.ap||1,kb=base(k||'');
   const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
     'm-collect':()=>{for(const h of bothZ('heroes'))if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
@@ -1479,13 +1519,47 @@ function mClick(e,t){
     H.render();return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
-// drag and drop on desktop: drop on a zone to move, on a card to attach
-document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-uid]');if(!t||!M||ui.mode!=='manual')return;e.dataTransfer.setData('text/plain',t.dataset.uid);e.dataTransfer.effectAllowed='move'});
-document.addEventListener('dragover',e=>{if(ui.mode==='manual'&&e.target.closest&&e.target.closest('[data-zone],[data-uid]'))e.preventDefault()});
-document.addEventListener('drop',e=>{if(ui.mode!=='manual'||!M)return;const uid=e.dataTransfer.getData('text/plain');const c=mFind(uid);if(!c)return;e.preventDefault();
-  const onCard=e.target.closest('[data-uid]'),host=onCard&&mFind(onCard.dataset.uid);
-  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone^="hand"]')){mAct(()=>mAttach(c,host));return}
-  const z=e.target.closest('[data-zone]');if(z)mAct(()=>mMove(c,z.dataset.zone,['deck','edeck'].includes(z.dataset.zone)))});
+// drag and drop with the mouse: the card follows the pointer and a dashed box shows where it will go.
+// Drop on a zone to move it there, or on another card to attach it.
+const DG={};
+function dgTarget(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;const c=mFind(DG.uid);
+  const onCard=el.closest('[data-uid]'),host=onCard&&mFind(onCard.dataset.uid);
+  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone^="hand"]')&&!onCard.closest('.att'))return{host,el:onCard};
+  const z=el.closest('[data-zone]');return z?{zone:z.dataset.zone,el:z}:null}
+function dgShow(tg){let ph=document.getElementById('dropph');
+  if(!tg){if(ph)ph.style.display='none';return}
+  if(!ph){ph=document.createElement('div');ph.id='dropph';document.body.appendChild(ph)}
+  const w=DG.w,h=DG.h;let r;
+  if(tg.host){const b=tg.el.getBoundingClientRect();r={l:b.left-4,t:b.top-4,w:b.width+8,h:b.height+8};ph.className='att'}
+  else{ph.className='';const pile=tg.el.classList.contains('pile')?tg.el:tg.el.querySelector('.pile');
+    if(pile){const b=pile.getBoundingClientRect();r={l:b.left,t:b.top,w:b.width,h:b.height}}
+    else{const zr=tg.el.getBoundingClientRect(),row=tg.el.querySelector('.row')||tg.el,rr=row.getBoundingClientRect();
+      const slots=[...row.children].filter(x=>x.classList.contains('slot')&&!x.querySelector(`[data-uid="${DG.uid}"]`));
+      const last=slots[slots.length-1],lb=last&&last.getBoundingClientRect();
+      let l=lb?lb.right+8:rr.left+2;l=Math.max(zr.left+6,Math.min(l,zr.right-w-6));
+      const t=Math.max(zr.top+14,Math.min(rr.bottom-h,zr.bottom-h-4));r={l,t,w,h}}}
+  Object.assign(ph.style,{display:'block',left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px'})}
+function dgEnd(drop){const ph=document.getElementById('dropph');if(ph)ph.remove();if(DG.ghost)DG.ghost.remove();if(DG.src)DG.src.classList.remove('dragsrc');
+  document.documentElement.classList.remove('dragging');const tg=drop&&DG.on?dgTarget(drop.x,drop.y):null,c=mFind(DG.uid);
+  const was=DG.on;for(const k in DG)delete DG[k];
+  if(was){const eat=e=>{e.stopPropagation();e.preventDefault()};addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>removeEventListener('click',eat,{capture:true}),60)}
+  if(!tg||!c)return;
+  if(tg.host)mAct(()=>mAttach(c,tg.host));
+  else if(mWhere(c).zone!==tg.zone||['deck','edeck','deck2','edeck2'].includes(tg.zone))mAct(()=>mMove(c,tg.zone,['deck','edeck','deck2','edeck2'].includes(tg.zone)))}
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.board'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{if(ui.mode!=='manual'||!M||e.pointerType!=='mouse'||e.button!==0||route()!=='table')return;
+  const t=e.target.closest('[data-uid]');if(!t||t.closest('.modal,.pmenu,.mullbox'))return;
+  DG.uid=t.dataset.uid;DG.x=e.clientX;DG.y=e.clientY;DG.src=t});
+document.addEventListener('pointermove',e=>{if(!DG.uid)return;
+  if(!DG.on){if(Math.hypot(e.clientX-DG.x,e.clientY-DG.y)<6)return;
+    const b=DG.src.getBoundingClientRect(),g=DG.src.cloneNode(true);g.removeAttribute('data-uid');g.querySelectorAll('[data-uid]').forEach(x=>x.removeAttribute('data-uid'));
+    g.id='dragghost';g.className=DG.src.className+' ghostc';const W=DG.src.closest('.slot.exh')&&!DG.src.classList.contains('att')?b.height:b.width,Hh=DG.src.closest('.slot.exh')&&!DG.src.classList.contains('att')?b.width:b.height;
+    Object.assign(g.style,{width:W+'px',height:Hh+'px'});g.style.setProperty('--ch',Math.max(W,Hh)+'px');g.style.setProperty('--cw',Math.min(W,Hh)+'px');DG.w=W;DG.h=Hh;DG.ox=Math.min(W*.5,e.clientX-b.left);DG.oy=Math.min(Hh*.5,e.clientY-b.top);
+    document.body.appendChild(g);DG.ghost=g;DG.on=true;DG.src.classList.add('dragsrc');document.documentElement.classList.add('dragging');hideHov&&hideHov()}
+  DG.ghost.style.transform=`translate(${e.clientX-DG.ox}px,${e.clientY-DG.oy}px) rotate(2deg)`;dgShow(dgTarget(e.clientX,e.clientY))});
+document.addEventListener('pointerup',e=>{if(!DG.uid)return;dgEnd({x:e.clientX,y:e.clientY})});
+document.addEventListener('pointercancel',()=>{if(DG.uid)dgEnd(null)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&DG.on)dgEnd(null)});
 
 // ===== Account: the same Firebase account as ASOIAF SIM (username + password) =====
 // Decks, campaigns and the game in progress are kept under users/<uid>/d/mk_* in the

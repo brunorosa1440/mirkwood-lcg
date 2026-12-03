@@ -93,7 +93,7 @@ function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round
 // ---------- rendering ----------
 function mcardEl(c,o={}){
   const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(base(wz)),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
-  if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}" draggable="true">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
+  if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
   if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&c.mt)b.push(`<em class="bd thr" title="Threat (printed ${d.thr||0})">${I.threat}${mThr(c)}</em>`);
@@ -104,10 +104,10 @@ function mcardEl(c,o={}){
   if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
   const mods=[c.ma&&`${c.ma>0?'+':''}${c.ma} ATK`,c.md&&`${c.md>0?'+':''}${c.md} DEF`,wz!=='staging'&&c.mt&&`${c.mt>0?'+':''}${c.mt} threat`].filter(Boolean);
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
-  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" draggable="true" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
+  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
-  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}" draggable="true">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}
@@ -151,7 +151,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z[PZ('heroes',own(c))].filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -183,6 +183,19 @@ function mZoomBox(){
    <div class="pbody"><div class="big"><div class="slot"><div class="card ${d.type==='Quest'?'wide':''}">${c.down&&!w.shadowOf?backTag(isPlayerCard(c)?'player':'encounter'):face(d)+imgTag(d)}</div></div></div><div class="ztext">${c.down&&w&&!w.shadowOf&&OUT.includes(zone)?'':zTextD(d)}${btns.join('')}</div></div></div></div>`}
 const mcdSide=(c,s)=>MC[c.id]&&MC[c.id][s]&&MC[c.id][s].side;
 function zTextD(d){return `<b class="zn">${esc(d.name)}</b><i>${esc(d.type)}${d.sphere?' · '+esc(d.sphere):''}${d.traits?.length?' · '+esc(d.traits.join('. ')):''}</i>${d.kw?`<p><b>${esc(d.kw)}</b></p>`:''}${d.text?`<p>${esc(icon(d.text))}</p>`:''}${d.shadow?`<p class="sh">${esc(icon(d.shadow))}</p>`:''}`}
+// small menu next to a deck (draw, reveal, search, shuffle...)
+const PIC={search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  shuf:'<path d="M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.8 0 3-1.3 4-3M14 9.5c1-1.4 2-2.5 3.5-2.5H21M18 4l3 3-3 3"/>',
+  draw:'<rect x="6" y="8" width="11" height="13" rx="2"/><path d="M12 2v8M9 5l3-3 3 3"/>',disc:'<rect x="6" y="3" width="11" height="13" rx="2"/><path d="M12 13v8M9 18l3 3 3-3"/>',
+  shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',mull:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'};
+const pic=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]}</svg>`;
+const PILE_HIDDEN=['deck','deck2','edeck','edeck2','questDeck'];
+function mPileMenu(){const m=ui.mpm;if(!m||!M.z[m.k])return'';const kb=base(m.k);
+  const it=({deck:[['m-draw','draw','Draw 1'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top'],...(M.round<1?[['m-mull','mull','Mulligan']]:[])],
+    edeck:[['m-rev','eye','Reveal'],['m-shadows','shd','Deal shadows'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top']],
+    edeck2:[['m-rev','eye','Reveal'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle']],questDeck:[['m-msearch','search','Search']]})[kb]||[['m-msearch','search','Search']];
+  const w=164,h=it.length*40+12,[l,t,r]=m.r,x=r+8+w<innerWidth?r+8:Math.max(8,l-8-w),y=Math.max(8,Math.min(t,innerHeight-h-8));
+  return `<div class="pmenu" style="left:${x}px;top:${y}px;width:${w}px">${it.map(([i,ic,tx])=>`<button id="${i}">${pic(ic)}<span>${tx}</span></button>`).join('')}</div>`}
 function mPileBox(){
   const k=ui.mpileView;if(!k)return'';const l=M.z[k];
   const acts=({deck:[['m-draw','Draw 1'],['m-shuf','Shuffle'],['m-disctop','Discard top'],...(M.round<1?[['m-mull','Mulligan']]:[])],
@@ -220,7 +233,12 @@ function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earn
 // ---------- input ----------
 function mClick(e,t){
   const id=t.id;
-  {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){ui.mpileView=pl.dataset.mpile;ui.msearch=false;H.render();return true}}
+  if(ui.mpm){const m=ui.mpm;
+    if(id==='m-msearch'){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;H.render();return true}
+}
+  {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){const k=pl.dataset.mpile;
+    if(PILE_HIDDEN.includes(k)){const r=pl.getBoundingClientRect();ui.mpm={k,r:[r.left,r.top,r.right,r.bottom]};H.render();return true}
+    ui.mpileView=k;ui.msearch=false;H.render();return true}}
   if(id==='m-px'){ui.mpileView=null;H.render();return true}
   if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
@@ -241,7 +259,7 @@ function mClick(e,t){
   if(id==='m-ap'){M.ap=3-(M.ap||1);mSave();H.render();return true}
   if(ui.mmull){if(t.dataset.mmz){ui.mmz=+t.dataset.mmz;H.render();return true}if(id==='m-mzx'||id==='m-mzx2'){ui.mmz=null;H.render();return true}if(t.dataset.uid)return true}
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
-  const k=ui.mpileView;
+  const k=ui.mpileView||(ui.mpm&&ui.mpm.k);if(ui.mpm&&t.closest('.pmenu'))ui.mpm=null;
   const ap=M.ap||1,kb=base(k||'');
   const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
     'm-collect':()=>{for(const h of bothZ('heroes'))if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
@@ -276,10 +294,44 @@ function mClick(e,t){
     H.render();return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
-// drag and drop on desktop: drop on a zone to move, on a card to attach
-document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-uid]');if(!t||!M||ui.mode!=='manual')return;e.dataTransfer.setData('text/plain',t.dataset.uid);e.dataTransfer.effectAllowed='move'});
-document.addEventListener('dragover',e=>{if(ui.mode==='manual'&&e.target.closest&&e.target.closest('[data-zone],[data-uid]'))e.preventDefault()});
-document.addEventListener('drop',e=>{if(ui.mode!=='manual'||!M)return;const uid=e.dataTransfer.getData('text/plain');const c=mFind(uid);if(!c)return;e.preventDefault();
-  const onCard=e.target.closest('[data-uid]'),host=onCard&&mFind(onCard.dataset.uid);
-  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone^="hand"]')){mAct(()=>mAttach(c,host));return}
-  const z=e.target.closest('[data-zone]');if(z)mAct(()=>mMove(c,z.dataset.zone,['deck','edeck'].includes(z.dataset.zone)))});
+// drag and drop with the mouse: the card follows the pointer and a dashed box shows where it will go.
+// Drop on a zone to move it there, or on another card to attach it.
+const DG={};
+function dgTarget(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;const c=mFind(DG.uid);
+  const onCard=el.closest('[data-uid]'),host=onCard&&mFind(onCard.dataset.uid);
+  if(host&&host!==c&&!onCard.closest('.pile')&&!onCard.closest('[data-zone^="hand"]')&&!onCard.closest('.att'))return{host,el:onCard};
+  const z=el.closest('[data-zone]');return z?{zone:z.dataset.zone,el:z}:null}
+function dgShow(tg){let ph=document.getElementById('dropph');
+  if(!tg){if(ph)ph.style.display='none';return}
+  if(!ph){ph=document.createElement('div');ph.id='dropph';document.body.appendChild(ph)}
+  const w=DG.w,h=DG.h;let r;
+  if(tg.host){const b=tg.el.getBoundingClientRect();r={l:b.left-4,t:b.top-4,w:b.width+8,h:b.height+8};ph.className='att'}
+  else{ph.className='';const pile=tg.el.classList.contains('pile')?tg.el:tg.el.querySelector('.pile');
+    if(pile){const b=pile.getBoundingClientRect();r={l:b.left,t:b.top,w:b.width,h:b.height}}
+    else{const zr=tg.el.getBoundingClientRect(),row=tg.el.querySelector('.row')||tg.el,rr=row.getBoundingClientRect();
+      const slots=[...row.children].filter(x=>x.classList.contains('slot')&&!x.querySelector(`[data-uid="${DG.uid}"]`));
+      const last=slots[slots.length-1],lb=last&&last.getBoundingClientRect();
+      let l=lb?lb.right+8:rr.left+2;l=Math.max(zr.left+6,Math.min(l,zr.right-w-6));
+      const t=Math.max(zr.top+14,Math.min(rr.bottom-h,zr.bottom-h-4));r={l,t,w,h}}}
+  Object.assign(ph.style,{display:'block',left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px'})}
+function dgEnd(drop){const ph=document.getElementById('dropph');if(ph)ph.remove();if(DG.ghost)DG.ghost.remove();if(DG.src)DG.src.classList.remove('dragsrc');
+  document.documentElement.classList.remove('dragging');const tg=drop&&DG.on?dgTarget(drop.x,drop.y):null,c=mFind(DG.uid);
+  const was=DG.on;for(const k in DG)delete DG[k];
+  if(was){const eat=e=>{e.stopPropagation();e.preventDefault()};addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>removeEventListener('click',eat,{capture:true}),60)}
+  if(!tg||!c)return;
+  if(tg.host)mAct(()=>mAttach(c,tg.host));
+  else if(mWhere(c).zone!==tg.zone||['deck','edeck','deck2','edeck2'].includes(tg.zone))mAct(()=>mMove(c,tg.zone,['deck','edeck','deck2','edeck2'].includes(tg.zone)))}
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.board'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{if(ui.mode!=='manual'||!M||e.pointerType!=='mouse'||e.button!==0||route()!=='table')return;
+  const t=e.target.closest('[data-uid]');if(!t||t.closest('.modal,.pmenu,.mullbox'))return;
+  DG.uid=t.dataset.uid;DG.x=e.clientX;DG.y=e.clientY;DG.src=t});
+document.addEventListener('pointermove',e=>{if(!DG.uid)return;
+  if(!DG.on){if(Math.hypot(e.clientX-DG.x,e.clientY-DG.y)<6)return;
+    const b=DG.src.getBoundingClientRect(),g=DG.src.cloneNode(true);g.removeAttribute('data-uid');g.querySelectorAll('[data-uid]').forEach(x=>x.removeAttribute('data-uid'));
+    g.id='dragghost';g.className=DG.src.className+' ghostc';const W=DG.src.closest('.slot.exh')&&!DG.src.classList.contains('att')?b.height:b.width,Hh=DG.src.closest('.slot.exh')&&!DG.src.classList.contains('att')?b.width:b.height;
+    Object.assign(g.style,{width:W+'px',height:Hh+'px'});g.style.setProperty('--ch',Math.max(W,Hh)+'px');g.style.setProperty('--cw',Math.min(W,Hh)+'px');DG.w=W;DG.h=Hh;DG.ox=Math.min(W*.5,e.clientX-b.left);DG.oy=Math.min(Hh*.5,e.clientY-b.top);
+    document.body.appendChild(g);DG.ghost=g;DG.on=true;DG.src.classList.add('dragsrc');document.documentElement.classList.add('dragging');hideHov&&hideHov()}
+  DG.ghost.style.transform=`translate(${e.clientX-DG.ox}px,${e.clientY-DG.oy}px) rotate(2deg)`;dgShow(dgTarget(e.clientX,e.clientY))});
+document.addEventListener('pointerup',e=>{if(!DG.uid)return;dgEnd({x:e.clientX,y:e.clientY})});
+document.addEventListener('pointercancel',()=>{if(DG.uid)dgEnd(null)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&DG.on)dgEnd(null)});
