@@ -104,6 +104,9 @@ button.sc:hover{border-color:var(--gold)}
 .bd{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:700;font-size:clamp(10px,calc(var(--ch)*.085),15px);border-radius:999px;padding:1px 8px;line-height:1.5;box-shadow:0 1px 3px #000a}
 .ic{width:1.05em;height:1.05em;flex:none}
 .wp{top:4px;right:4px;background:#2a2112;color:var(--gold);border:1px solid var(--gold)}
+.slot.hr{margin-bottom:11px}
+.resb{position:absolute;z-index:4;left:calc(var(--cw)/2);bottom:-11px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 2px;border-radius:999px;background:#15120f;border:1px solid #6b5c47;box-shadow:0 2px 6px #000b;font:700 14px Figtree,system-ui,sans-serif;color:#fff;font-style:normal;pointer-events:none}
+.resb .coin{width:20px;height:20px}.slot.exh>.resb{left:calc(var(--ch)/2)}
 .res{bottom:3px;left:50%;transform:translateX(-50%);background:#16120f;color:#fff;border:1px solid #6b5c47;padding:1px 8px 1px 2px}
 
 .coin{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;background:var(--sc);color:#fff;flex:none}.coin svg{width:72%;height:72%}
@@ -822,7 +825,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1448</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1450</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1184,7 +1187,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.03-1448';
+{const VER='2026.12.03-1450';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1348,8 +1351,9 @@ function mcardEl(c,o={}){
   const b=[];
   if(inPlay&&c.mw)b.push(`<em class="bd wp" title="Willpower (printed ${d.w||0})">${I.will}${mWP(c)}</em>`);
   if(wz==='staging'&&c.mt)b.push(`<em class="bd thr" title="Threat (printed ${d.thr||0})">${I.threat}${mThr(c)}</em>`);
-  if(base(wz)==='heroes'&&d.type==='Hero')b.push(`<em class="bd res" title="Resources">${coin(d.sphere)}${c.res}</em>`);
-  else if(c.res)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
+  // resources hang under the bottom edge of the card instead of covering it
+  const rb=(base(wz)==='heroes'&&d.type==='Hero')?`<em class="resb" title="Resources">${coin(d.sphere)}<b>${c.res}</b></em>`:c.res&&!(c.down)?`<em class="resb" title="Resources">${coin('Neutral')}<b>${c.res}</b></em>`:'';
+  if(false)b.push(`<em class="bd res" title="Resources">${coin('Neutral')}${c.res}</em>`);
   if(c.dmg)b.push(`<em class="bd dmg" title="Damage">${c.dmg}</em>`);if(c.prog)b.push(`<em class="bd prg" title="Progress">${c.prog}</em>`);
   if(c.com)b.push('<em class="bd com">Quest</em>');
   if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
@@ -1358,7 +1362,7 @@ function mcardEl(c,o={}){
   const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
-  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''} ${rb?'hr':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${rb}${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}
