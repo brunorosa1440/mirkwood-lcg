@@ -151,12 +151,35 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z[PZ('heroes',own(c))].filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
   return `<div class="pay"><div class="payh"><b>Pay ${cost} ${esc(d.sphere==='Neutral'?'from any heroes':d.sphere||'')}</b><span class="${sum===cost?'okc':''}">${sum} of ${cost}</span></div>
    ${ps.map(h=>{const n=ui.alloc[h.uid]||0;return `<div class="prow">${coin(mcd(h).sphere)}<b>${esc(mN(h))}</b><small>has ${h.res}</small><button data-mpdec="${h.uid}" ${n?'':'disabled'} aria-label="Less">−</button><b class="pn">${n}</b><button data-mpinc="${h.uid}" ${n<h.res&&sum<cost?'':'disabled'} aria-label="More">+</button></div>`}).join('')||'<p class="muted">No hero of this sphere.</p>'}</div>`}
+function mTokList(d){const T=d.type;return T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat'],['prog','Progress']]
+    :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]
+    :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']]}
+// quick menu next to a card on the table: tokens, + and −, and the common actions
+const TKS={dmg:['DMG','#c0392b'],res:['RES','#c9a227'],prog:['PRG','#2e8b57'],mw:['WP','#3a7bd5'],ma:['ATK','#d35400'],md:['DEF','#7f8c8d'],mt:['THR','#8e44ad']};
+const CI={exh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',flip:'<path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/>',com:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',att:'<path d="M15 7l-6.5 6.5a2 2 0 0 0 2.8 2.8L18 9.6a4 4 0 0 0-5.7-5.7L5.6 10.6a6 6 0 0 0 8.5 8.5L20 13"/>',
+  shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',disc:'<path d="M6 6l12 12M18 6L6 18"/>',
+  det:'<path d="M9 15l6-6M7 11l-2 2a3.5 3.5 0 0 0 5 5l2-2M17 13l2-2a3.5 3.5 0 0 0-5-5l-2 2"/>',next:'<path d="M5 12h14M13 6l6 6-6 6"/>',prev:'<path d="M19 12H5M11 6l-6 6 6 6"/>'};
+const ci=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CI[k]}</svg>`;
+function mCardMenu(){const m=ui.mcm;if(!m)return'';const c=mFind(m.uid);if(!c){ui.mcm=null;return''}
+  const d=mcd(c),w=mWhere(c)||{},zone=w.zone,bz=base(zone||''),TOK=mTokList(d),sel=TOK.some(([k])=>k===m.tok)?m.tok:TOK[0][0],multi=MC[c.id]&&MC[c.id].length>1;
+  const tk=TOK.map(([k,l])=>`<button class="tk ${k===sel?'on':''}" data-mtsel="${k}" title="${l}" style="--tc:${TKS[k][1]}"><i>${TKS[k][0]}</i><b>${c[k]}</b></button>`).join('');
+  const A=[];const a=(id,ic,l,cls='')=>A.push(`<button class="${cls}" id="${id}" title="${l}">${ci(ic)}<span>${l}</span></button>`);
+  if(w.shadowOf)a('m-flip','flip',c.down?'Reveal':'Face down');
+  else if(zone==='quest'){if(multi)a('m-flip','flip','Flip');if((M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest'))a('m-pstage','prev','Previous');a('m-stage','next','Next stage')}
+  else{a('m-exh','exh',c.exh?'Ready':'Exhaust');if(['heroes','play'].includes(bz))a('m-com','com',c.com?'Uncommit':'Quest');
+    if(multi||!['heroes','play'].includes(bz))a('m-flip','flip','Flip');if(bz==='engaged'&&!w.host)a('m-shd','shd','Shadow');
+    a('m-att','att','Attach');if(w.host)a('m-det','det','Detach')}
+  a('m-mfull','eye','More');if(zone!=='quest'||w.host)a('m-mdisc','disc','Discard','red');
+  const W=212,rows=Math.ceil(TOK.length/3),h=40+rows*46+50+Math.ceil(A.length/3)*52,[l,t,r]=m.r,x=r+8+W<innerWidth?r+8:Math.max(8,l-8-W),y=Math.max(8,Math.min(t,innerHeight-h-8));
+  return `<div class="pmenu cmenu" style="left:${x}px;top:${y}px;width:${W}px"><div class="cmt"><b>${esc(mN(c))}</b></div>
+   <div class="tks">${tk}</div><div class="pm2"><button data-mtok="${sel}:-1" aria-label="Less">−</button><button data-mtok="${sel}:1" aria-label="More">+</button></div>
+   <div class="cacts">${A.join('')}</div></div>`}
 function mZoomBox(){
   const z=ui.mzoom;if(!z)return'';const c=mFind(z);if(!c){ui.mzoom=null;return''}
   const d=mcd(c),w=mWhere(c),zone=w&&w.zone,inPlay=w&&!OUT.includes(zone)&&!w.shadowOf,isHand=(zone==='hand'||zone==='hand2')&&!w.host;
@@ -166,11 +189,14 @@ function mZoomBox(){
   const dests=isPlayerCard(c)?[['hand','Hand'],['play','Play area'],['heroes','Heroes'],['engaged','Engaged'],['discard','Discard'],['deck','Deck and shuffle',2],['deck','Deck top',1],['deck','Deck bottom'],['victory','Victory'],['setAside','Set aside']]
     :[['staging','Staging'],...(pl2()?[['engaged@1','Engaged P1'],['engaged@2','Engaged P2']]:[['engaged','Engaged']]),['active','Location'],['quest','Quest'],['play','Play area'],['ediscard','Discard'],['edeck','Encounter deck and shuffle',2],['edeck','Encounter top',1],['edeck','Encounter bottom'],['victory','Victory'],['setAside','Set aside']];
   const btns=[];
+  if(isHand&&isPlayerCard(c)&&!ui.mfull){const sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0),cost=d.cost||0;
+    return `<div class="modal" id="zbg"><div class="box playbox"><div class="ph2"><h3>Play ${esc(d.name)}?</h3><button class="ib" id="m-zx" aria-label="Close">✕</button></div>
+     <div class="pbody"><div class="big"><div class="slot"><div class="card">${face(d)+imgTag(d)}</div></div></div><div class="pside">${mPayPanel(c)||'<p class="muted">No cost to pay.</p>'}
+      <button class="gold" data-mplay="pay" ${cost===sum?'':'disabled'}>${cost?'Pay costs':'Play'}${d.type==='Attachment'?' and attach':''}</button>${cost?'<button class="ghost" data-mplay="free">Skip costs</button>':''}
+      <button class="ghost" id="m-mfull">Read and more options</button><button class="ghost" id="m-zx2">Cancel</button></div></div></div></div>`}
   if(isHand&&isPlayerCard(c)){const t=d.type;
     btns.push(`<div class="pay-wrap">${mPayPanel(c)}<div class="btns"><button class="ghost" data-mplay="free">Play without paying</button><button class="gold" data-mplay="pay" ${(d.cost||0)===Object.values(ui.alloc).reduce((a,b)=>a+b,0)?'':'disabled'}>Play${t==='Attachment'?' and attach':''}</button></div></div>`)}
-  const T=d.type,TOK=T==='Quest'?[['prog','Progress']]:T==='Location'?[['prog','Progress'],['mt','Threat']]:/Enemy/.test(T)?[['dmg','Damage'],['ma','ATK'],['md','DEF'],['mt','Threat']]
-    :T==='Hero'?[['dmg','Damage'],['res','Resources'],['mw','WP'],['ma','ATK'],['md','DEF']]:/Ally/.test(T)?[['dmg','Damage'],['mw','WP'],['ma','ATK'],['md','DEF'],['res','Resources']]
-    :T==='Attachment'?[['res','Resources'],['prog','Progress'],['dmg','Damage']]:[['dmg','Damage'],['prog','Progress'],['res','Resources']];
+  const TOK=mTokList(d);
   if(zone==='quest'&&!w.host)btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`);
   else if(inPlay||w&&w.host){btns.push(`<div class="acts"><button class="ghost sm" id="m-exh">${c.exh?'Ready':'Exhaust'}</button>${multi||!['heroes','play','hand'].includes(base(zone))?`<button class="ghost sm" id="m-flip">Flip</button>`:''}${['heroes','play'].includes(base(zone))?`<button class="ghost sm" id="m-com">${c.com?'Remove from quest':'Commit to quest'}</button>`:''}${base(zone)==='engaged'&&!w.host?`<button class="ghost sm" id="m-shd">Deal shadow</button>`:''}<button class="ghost sm" id="m-att">Attach to…</button>${w.host?`<button class="ghost sm" id="m-det">Detach</button>`:''}</div>`);
     btns.push(`<div class="toks">${TOK.map(([k,l])=>tok(k,l)).join('')}</div>`)}
@@ -240,7 +266,7 @@ function mClick(e,t){
     if(PILE_HIDDEN.includes(k)){const r=pl.getBoundingClientRect();ui.mpm={k,r:[r.left,r.top,r.right,r.bottom]};H.render();return true}
     ui.mpileView=k;ui.msearch=false;H.render();return true}}
   if(id==='m-px'){ui.mpileView=null;H.render();return true}
-  if(id==='m-zx'||(id==='zbg'&&e.target===t)){ui.mzoom=null;H.render();return true}
+  if(id==='m-zx'||id==='m-zx2'||(id==='zbg'&&e.target===t)){ui.mzoom=null;ui.mfull=false;H.render();return true}
   if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
   if(id==='m-camp'){openCamp();H.render();return true}
@@ -272,7 +298,11 @@ function mClick(e,t){
     'm-rev':()=>mReveal(k||'edeck'),
     'm-reshuf':()=>{const to=kb==='discard'?PZ('deck',ap):'edeck';M.z[to].push(...M.z[k].map(mclean));M.z[k]=[];shuffle(M.z[to]);mLog(`${MZ[k]} shuffled into ${MZ[to]}.`)}};
   if(A[id]){mAct(A[id]);return true}
-  const c=ui.mzoom&&mFind(ui.mzoom);
+  if(id==='m-mfull'){if(ui.mcm){ui.mzoom=ui.mcm.uid;ui.mcm=null}ui.mfull=true;H.render();return true}
+  if(t.dataset.mtsel&&ui.mcm){ui.mcm.tok=t.dataset.mtsel;H.render();return true}
+  const fromMenu=!!(ui.mcm&&t.closest('.cmenu'));const c=fromMenu?mFind(ui.mcm.uid):ui.mzoom&&mFind(ui.mzoom);
+  if(c&&id==='m-mdisc'){ui.mcm=null;mAct(()=>mMove(c,isPlayerCard(c)?'discard':'ediscard'));return true}
+  if(c&&fromMenu&&id&&!t.dataset.mtok)ui.mcm=null;
   if(c){
     const Z={'m-exh':()=>{c.exh=!c.exh;if(!c.exh)c.com=false},'m-flip':()=>{if(MC[c.id]&&MC[c.id].length>1&&!mWhere(c).shadowOf)c.side=c.side?0:1;else c.down=!c.down},
       'm-com':()=>{c.com=!c.com;if(c.com)c.exh=true},'m-shd':()=>mShadow(c),'m-det':()=>{const w=mWhere(c);mDetach(c);M.z[w.zone].push(c)},
@@ -290,7 +320,9 @@ function mClick(e,t){
       if(t2==='Attachment'){ui.mpick={src:c.uid}}H.render();return true}}
   if(t.dataset.uid){const c2=mFind(t.dataset.uid);if(!c2)return true;
     if(ui.mpick){const src=mFind(ui.mpick.src);if(src&&c2!==src&&!t.closest('.modal')){ui.mpick=null;mAct(()=>mAttach(src,c2));return true}}
-    ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
+    {const w=mWhere(c2),hand=w&&(w.zone==='hand'||w.zone==='hand2')&&!w.host;
+     if(w&&!hand&&!t.closest('.modal')&&(w.host||w.shadowOf||!OUT.includes(w.zone))){const r=t.getBoundingClientRect();ui.mcm={uid:c2.uid,r:[r.left,r.top,r.right,r.bottom],tok:ui.mcm&&ui.mcm.tok};ui.mzoom=null;H.render();return true}}
+    ui.mfull=false;ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
     H.render();return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
