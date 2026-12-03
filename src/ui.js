@@ -106,8 +106,8 @@ function allInst(){if(!G)return[];const z=[...G.heroes,...G.allies,...G.hand,...
 const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+uid)||(G&&[...G.deck,...G.edeck].find(c=>c.uid===+uid));
 
 // ---------- pages ----------
-function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v/*VER*/</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','account','table'].includes(h)?h:'play'}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v/*VER*/</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -328,7 +328,7 @@ function patchHTML(el,html){const t=document.createElement('template');t.innerHT
 H.render=function(){
   queueMicrotask(()=>{const open=!!document.querySelector('#app .modal');document.documentElement.classList.toggle('lock',open)});
   const r=route(),app=$('#app');
-  const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():pagePlay();
+  const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():r==='account'?pageAccount():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
   patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());

@@ -56,7 +56,7 @@ const tagP=p=>pl2()?` (P${p})`:'';
 let MH=[];
 function mAct(fn){MH.push(JSON.stringify(M));if(MH.length>60)MH.shift();fn();mSave();H.render()}
 function mUndo(){if(!MH.length)return;M=JSON.parse(MH.pop());mSave();H.render()}
-function mSave(){try{localStorage.setItem('mk.msave',JSON.stringify(M));localStorage.setItem('mk.current','manual')}catch(e){}}
+function mSave(){try{M.savedAt=Date.now();localStorage.setItem('mk.msave',JSON.stringify(M));localStorage.setItem('mk.current','manual')}catch(e){}}
 function mMove(c,zone,top=false){
   const w=mDetach(c);
   const out=OUT.includes(zone);
