@@ -28,6 +28,12 @@ async function dbReq(method,path,body){
   const t=await r.text();return t?JSON.parse(t):null}
 function signedIn(a){accPut({uid:a.localId,name:a.name,idToken:a.idToken,refreshToken:a.refreshToken,exp:Date.now()+(+a.expiresIn)*1000})}
 async function accRegister(name,pw){
+  try{return await accRegister0(name,pw)}catch(e){
+    if(e.message!==FBERR.EMAIL_EXISTS)throw e;
+    // the name already exists (an ASOIAF SIM account): just sign in with it
+    try{await accLogin(name,pw);ACC.msg='';return}catch(e2){
+      throw new Error('This name already has an account (from ASOIAF SIM). Use the Sign in tab with the same password you use there.')}}}
+async function accRegister0(name,pw){
   const k=ukey(name);if(!/^[a-z0-9_.-]{3,20}$/.test(k))throw new Error('Use 3 to 20 letters, numbers, dots, dashes or underscores.');
   if(String(pw).length<6)throw new Error(FBERR.WEAK_PASSWORD);
   const taken=await fetch(`${FB.db}/unames/${k}.json`).then(r=>r.json()).catch(()=>null);if(taken)throw new Error(FBERR.EMAIL_EXISTS);

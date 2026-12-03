@@ -787,7 +787,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1230</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.03-1233</small></b><nav>${[['play','Play'],['decks','Decks'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1128,7 +1128,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.03-1230';
+{const VER='2026.12.03-1233';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1508,6 +1508,12 @@ async function dbReq(method,path,body){
   const t=await r.text();return t?JSON.parse(t):null}
 function signedIn(a){accPut({uid:a.localId,name:a.name,idToken:a.idToken,refreshToken:a.refreshToken,exp:Date.now()+(+a.expiresIn)*1000})}
 async function accRegister(name,pw){
+  try{return await accRegister0(name,pw)}catch(e){
+    if(e.message!==FBERR.EMAIL_EXISTS)throw e;
+    // the name already exists (an ASOIAF SIM account): just sign in with it
+    try{await accLogin(name,pw);ACC.msg='';return}catch(e2){
+      throw new Error('This name already has an account (from ASOIAF SIM). Use the Sign in tab with the same password you use there.')}}}
+async function accRegister0(name,pw){
   const k=ukey(name);if(!/^[a-z0-9_.-]{3,20}$/.test(k))throw new Error('Use 3 to 20 letters, numbers, dots, dashes or underscores.');
   if(String(pw).length<6)throw new Error(FBERR.WEAK_PASSWORD);
   const taken=await fetch(`${FB.db}/unames/${k}.json`).then(r=>r.json()).catch(()=>null);if(taken)throw new Error(FBERR.EMAIL_EXISTS);
