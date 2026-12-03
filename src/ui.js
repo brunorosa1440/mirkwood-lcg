@@ -339,7 +339,7 @@ H.render=function(){
   patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
-  if(r==='table')requestAnimationFrame(fitTable);else app.style.removeProperty('--ch');
+  if(r==='table')requestAnimationFrame(()=>{fitTable();if(!document.querySelector('#app .modal')&&pinHov())hov.dataset.pin='1';else if(hov.dataset.pin){hov.dataset.pin='';hov.className=''}});else app.style.removeProperty('--ch');
 };
 // shrink the cards when they do not fit inside their zones (other browsers, zoom levels, window sizes)
 function fitTable(){const app=$('#app');app.style.removeProperty('--ch');
@@ -442,7 +442,13 @@ document.addEventListener('click',e=>{
 // hover preview (only on screens with a mouse)
 const hov=document.createElement('div');hov.id='hov';document.body.appendChild(hov);
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
-const hideHov=()=>{hov.className=''};
+function showHov(cd,left,k){if(hov.dataset.k!==k){hov.innerHTML=`<div class="card ${cd.type==='Quest'?'wide':''}">${face(cd)}${imgTag(cd)}</div>`;hov.dataset.k=k}
+  hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')}
+// the card you clicked stays shown on the side while its menu is open
+function pinHov(){const c=ui.mcm&&route()==='table'&&M&&mFind(ui.mcm.uid);if(!c||!fine.matches||c.down)return false;
+  const el=document.querySelector(`.board [data-uid="${c.uid}"]`),r=el&&el.getBoundingClientRect(),left=!!r&&r.left+r.width/2>innerWidth*.55;
+  showHov(mcd(c),left,'u'+c.uid+':'+(c.side||0));return true}
+const hideHov=()=>{if(!pinHov())hov.className=''};
 document.addEventListener('mouseover',e=>{
   if(!fine.matches)return;
   const t=e.target.closest('[data-uid],[data-def]');if(!t)return hideHov();
@@ -450,8 +456,7 @@ document.addEventListener('mouseover',e=>{
   const cd=c&&(c.d||(M&&mFind(c.uid)&&mcd(c)));
   if(!cd||(c.d?t.classList.contains('shd')&&!c.up:c.down))return hideHov();
   const r=t.getBoundingClientRect(),left=r.left+r.width/2>innerWidth*.55;
-  hov.innerHTML=`<div class="card ${cd.type==='Quest'?'wide':''}">${face(cd)}${imgTag(cd)}</div>`;
-  hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')});
+  showHov(cd,left,(t.dataset.uid?'u'+t.dataset.uid+':'+((c&&c.side)||0):'d'+t.dataset.def))});
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{$('#app').style.removeProperty('--ch');route()==='table'&&H.render()},120)});
