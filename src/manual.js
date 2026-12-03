@@ -3,6 +3,7 @@ let M=null;
 const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Second encounter deck',ediscard:'Encounter discard',staging:'Staging area',active:'Active location',engaged:'Engaged',heroes:'Heroes',play:'Play area',hand:'Hand',deck:'Deck',discard:'Discard',hand2:'Hand (P2)',heroes2:'Heroes (P2)',play2:'Play area (P2)',engaged2:'Engaged (P2)',deck2:'Deck (P2)',discard2:'Discard (P2)',victory:'Victory display',setAside:'Set aside'};
 const PZ=(b,p)=>p===2?b+'2':b,own=c=>c.o||1,base=k=>({hand2:'hand',deck2:'deck',discard2:'discard',heroes2:'heroes',play2:'play',engaged2:'engaged'}[k]||k);
 const bothZ=b=>[...M.z[b],...(M.z[b+'2']||[])];
+const PHD={Setup:'Prepare the table',Resource:'Gain resources, draw 1',Planning:'Play cards',Quest:'Commit characters',Travel:'Travel to a location',Encounter:'Engage enemies',Combat:'Shadows, defend, attack',Refresh:'Ready cards, threat +1'};
 const MPH=['Resource','Planning','Quest','Travel','Encounter','Combat','Refresh'];
 const OUT=['hand','deck','discard','hand2','deck2','discard2','edeck','edeck2','ediscard','victory','setAside','questDeck']; // tokens are cleared when a card goes here
 const mcd=c=>mdef(c.id,c.side||0);
@@ -146,12 +147,15 @@ function mboard(){
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
-    <span class="phs"><button class="ib" id="m-ph-" aria-label="Previous phase">‹</button><span class="ph">${M.round?'R'+M.round+' · ':''}${esc(ph)}</span><button class="ib" id="m-ph+" aria-label="Next phase">›</button></span>
+    <span class="phs"><button class="phb" id="m-ph-" aria-label="Previous phase" title="Previous phase">‹</button><button class="phpill" id="m-ph+" title="Tap for the next phase">${M.round?`<i>R${M.round}</i>`:''}<b class="ph">${esc(ph)}</b><span class="phd">· ${PHD[ph]||''}</span></button></span>
     ${prompt}
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
   ${mPileMenu()}${mCardMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
+  if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
+  H.render()}
 function mPayPanel(c){
   const d=mcd(c),cost=d.cost||0,ps=M.z[PZ('heroes',own(c))].filter(h=>mcd(h).type==='Hero'&&(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)),sum=Object.values(ui.alloc).reduce((a,b)=>a+b,0);
   if(!cost)return'';
@@ -316,14 +320,14 @@ function mClick(e,t){
     if(t.dataset.mplay){const pay=t.dataset.mplay==='pay',t2=mcd(c).type;ui.mzoom=null;
       mAct(()=>{if(pay)for(const[u,n]of Object.entries(ui.alloc)){const h=mFind(u);if(h&&n)h.res-=n}
         mLog(`You play ${mN(c)}${pay&&mcd(c).cost?' (paid)':''}.`);
-        if(t2==='Event')mMove(c,'discard');else if(t2==='Attachment'){mDetach(c);M.z[PZ('play',own(c))].push(c)}else mMove(c,'play')});
-      if(t2==='Attachment'){ui.mpick={src:c.uid}}H.render();return true}}
+        const host=ui.mhost&&mFind(ui.mhost);
+        if(t2==='Event')mMove(c,'discard');else if(t2==='Attachment'&&host)mAttach(c,host);else if(t2==='Attachment'){mDetach(c);M.z[PZ('play',own(c))].push(c)}else mMove(c,'play')});
+      if(t2==='Attachment'&&!(ui.mhost&&mFind(ui.mhost))){ui.mpick={src:c.uid}}ui.mhost=null;H.render();return true}}
   if(t.dataset.uid){const c2=mFind(t.dataset.uid);if(!c2)return true;
     if(ui.mpick){const src=mFind(ui.mpick.src);if(src&&c2!==src&&!t.closest('.modal')){ui.mpick=null;mAct(()=>mAttach(src,c2));return true}}
     {const w=mWhere(c2),hand=w&&(w.zone==='hand'||w.zone==='hand2')&&!w.host;
      if(w&&!hand&&!t.closest('.modal')&&(w.host||w.shadowOf||!OUT.includes(w.zone))){const r=t.getBoundingClientRect();ui.mcm={uid:c2.uid,r:[r.left,r.top,r.right,r.bottom],tok:ui.mcm&&ui.mcm.tok};ui.mzoom=null;H.render();return true}}
-    ui.mfull=false;ui.mzoom=c2.uid;ui.alloc={};if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
-    H.render();return true}
+    mOpenPlay(c2,null);return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
 // drag and drop with the mouse: the card follows the pointer and a dashed box shows where it will go.
@@ -351,6 +355,9 @@ function dgEnd(drop){const ph=document.getElementById('dropph');if(ph)ph.remove(
   const was=DG.on;for(const k in DG)delete DG[k];
   if(was){const eat=e=>{e.stopPropagation();e.preventDefault()};addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>removeEventListener('click',eat,{capture:true}),60)}
   if(!tg||!c)return;
+  const wh=mWhere(c);
+  if(wh&&(wh.zone==='hand'||wh.zone==='hand2')&&!wh.host&&isPlayerCard(c)&&(tg.host||['play','play2','heroes','heroes2'].includes(tg.zone))){
+    mOpenPlay(c,tg.host?tg.host.uid:null);return}
   if(tg.host)mAct(()=>mAttach(c,tg.host));
   else if(mWhere(c).zone!==tg.zone||['deck','edeck','deck2','edeck2'].includes(tg.zone))mAct(()=>mMove(c,tg.zone,['deck','edeck','deck2','edeck2'].includes(tg.zone)))}
 document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.board'))e.preventDefault()});
