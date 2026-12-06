@@ -254,6 +254,12 @@ pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
 .modal{overscroll-behavior:contain;touch-action:none}.modal .box{overscroll-behavior:contain;touch-action:pan-x pan-y}
 html:has(.modal),html:has(.modal) body,html.lock,html.lock body{overflow:hidden}
 .libbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}.libbar input{flex:1;min-width:220px;font-size:16px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#0f0d0b;color:var(--ink)}
+.libf{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 16px;margin:6px 0 14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#15120f}
+.libf .fld{display:grid;gap:6px;align-content:start}.libf .w2{grid-column:1/-1}.libf label{color:var(--mut);font-weight:600;font-size:14px}
+.libf select,.libf input:not([type=checkbox]){font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0f0d0b;color:var(--ink);width:100%;min-width:0}
+.libf .two{display:grid;grid-template-columns:70px 1fr;gap:8px}.libf .chips:empty{display:none}.chipb .cx{border:0;background:none;color:inherit;font-size:13px;padding:0 0 0 4px;cursor:pointer}
+.packl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;max-height:55vh;overflow:auto;margin:10px 0}
+#lib-ftog.on{border-color:var(--gold);color:var(--gold)}
 .btnl{display:inline-flex;align-items:center;text-decoration:none}
 .accf{display:grid;gap:8px;max-width:420px;margin-top:14px}.accf label{color:var(--mut);font-weight:600;font-size:14px}
 .accf input{font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0f0d0b;color:var(--ink)}.accf .gold{margin-top:8px;justify-self:start}
