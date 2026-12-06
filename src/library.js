@@ -1,14 +1,21 @@
 // ===== Deck database: every published decklist of RingsDB, copied into this site every day =====
-const LIB={idx:null,err:'',loading:false,years:{},q:'',n:60,msg:'',open:false,packsBox:false,
+const LIB={idx:null,full:null,res:null,page:0,tried:false,searching:false,err:'',loading:false,years:{},q:'',msg:'',open:true,packsBox:false,
   f:{sphere:'',core:3,top:'=',thr:'',used:[],unused:[],author:'',name:'',sort:'new',desc:false}};
 try{LIB.packs=JSON.parse(localStorage.getItem('mk.libpacks')||'null')}catch(e){LIB.packs=null}
 const SPHS=['Leadership','Lore','Spirit','Tactics','Neutral','Baggins','Fellowship'];
-async function libLoad(){if(LIB.idx||LIB.loading)return;LIB.loading=true;LIB.err='';
-  try{await needCards();const x=await loadJSON('data/decklists/index.json');
-    const m=id=>(MC[id]||[{}])[0];x.hn=x.heroes.map(id=>norm(m(id).name||''));x.hs=x.heroes.map(id=>m(id).sphere||'');x.hp=x.heroes.map(id=>m(id).pack||'');x.hc=x.heroes.map(id=>m(id).cost||0);
-    x.cards=x.cards||[];x.coreq=x.coreq||[];x.cn=x.cards.map(id=>norm(m(id).name||''));x.cs=x.cards.map(id=>m(id).sphere||'');x.cp=x.cards.map(id=>m(id).pack||'');LIB.idx=x}
+const PER=12;
+function libPrep(x){const m=id=>(MC[id]||[{}])[0];x.hn=x.heroes.map(id=>norm(m(id).name||''));x.hs=x.heroes.map(id=>m(id).sphere||'');x.hp=x.heroes.map(id=>m(id).pack||'');x.hc=x.heroes.map(id=>m(id).cost||0);
+  x.cards=x.cards||[];x.coreq=x.coreq||[];x.cn=x.cards.map(id=>norm(m(id).name||''));x.cs=x.cards.map(id=>m(id).sphere||'');x.cp=x.cards.map(id=>m(id).pack||'');return x}
+// on opening the page only the newest decks are loaded (a small file); everything else only when you press Search
+async function libLoad(){if(LIB.idx||LIB.loading||LIB.tried)return;LIB.loading=true;LIB.tried=true;LIB.err='';
+  try{await needCards();let x;try{x=await loadJSON('data/decklists/recent.json')}catch(e){x=await loadJSON('data/decklists/index.json');LIB.full=libPrep(x)}
+    LIB.idx=libPrep(x)}
   catch(e){LIB.err=navigator.onLine?'The deck database is not ready yet. The first copy from RingsDB is being made; come back in about an hour.':'The deck database needs internet the first time you open it.'}
   LIB.loading=false;H.render()}
+async function libSearch(){if(LIB.searching)return;LIB.searching=true;LIB.err2='';H.render();
+  try{if(!LIB.full)LIB.full=libPrep(await loadJSON('data/decklists/index.json'));LIB.res=libRows(LIB.full);LIB.page=0}
+  catch(e){LIB.err2='Could not load all the decks. Check your internet connection and try again.'}
+  LIB.searching=false;H.render();const r=document.querySelector('.libres');if(r)r.scrollIntoView({block:'start',behavior:'smooth'})}
 async function libOpen(id,date){const y=date.slice(0,4);ui.libView={loading:true};H.render();
   try{const list=LIB.years[y]||(LIB.years[y]=await loadJSON(`data/decklists/${y}.json`)),d=list.find(x=>x.i===id);
     const ok=c=>!String(c).startsWith('r:')&&MC[c];const miss=d.h.filter(c=>!ok(c)).length+d.s.filter(([c])=>!ok(c)).length;
@@ -16,7 +23,7 @@ async function libOpen(id,date){const y=date.slice(0,4);ui.libView={loading:true
   catch(e){ui.libView={err:'Could not open this deck. Check your internet connection.'}}
   window.scrollTo(0,0);H.render()}
 function libActive(){const f=LIB.f;return [f.sphere,f.core<3,f.thr!=='',f.used.length,f.unused.length,f.author,f.name,f.desc,LIB.packs].filter(Boolean).length}
-function libRows(){const x=LIB.idx,f=LIB.f,words=LIB.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm).filter(Boolean);
+function libRows(x){const f=LIB.f,words=LIB.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm).filter(Boolean);
   const au=norm(f.author),nm=norm(f.name),thr=f.thr===''?null:+f.thr,allow=LIB.packs&&new Set(LIB.packs);
   const r=x.decks.filter(([,n,u,,,hs,t,ds,cs=[]])=>{
     if(words.length){const hay=norm(n)+' '+norm(u)+' '+hs.map(h=>x.hn[h]).join(' ');if(!words.every(w=>hay.includes(w)))return false}
@@ -62,37 +69,45 @@ function pageLibrary(){
      <div class="btns" style="justify-content:flex-start"><button class="gold" id="lib-add" ${v.added?'disabled':''}>${v.added?'Added to your decks ✓':'Add to my decks'}</button><a class="ghost btnl" href="https://ringsdb.com/decklist/view/${s.i}" target="_blank" rel="noopener">Open on RingsDB</a></div>
      ${heroStrip(d.heroes)}
      ${['Ally','Attachment','Event','Player Side Quest','Contract','Treasure'].filter(t=>groups[t]).map(t=>`<h2>${PLURAL[t]||t} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h2><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</main>`}
-  if(!LIB.idx){libLoad();return `<main class="page"><h1>Deck database</h1>${LIB.err?`<p class="bad">${esc(LIB.err)}</p>`:'<p class="muted">Loading the deck database…</p>'}</main>`}
-  const r=libRows(),x=LIB.idx;
-  const rows=r.slice(0,LIB.n).map(([i,n,u,dt,vt,hs])=>`<div class="deck" data-lib="${i}" data-libd="${dt}">${heroStrip(hs.map(h=>x.heroes[h]).filter(id=>MC[id]))}<b>${esc(n)}</b><small>${u?esc(u)+' · ':''}${dt} · ♥ ${vt}</small></div>`).join('');
-  return `<main class="page"><h1>Deck database</h1><p class="lede">All ${x.decks.length.toLocaleString('en')} published decks from RingsDB, kept in this site and updated every day (last update ${esc(x.updated)}). Open one to add it to your decks.</p>
-   <div class="libbar"><input id="libq" type="search" placeholder="Search by deck name, hero or author" value="${esc(LIB.q)}" autocomplete="off">
-    <button class="ghost ${LIB.open?'on':''}" id="lib-ftog" aria-expanded="${LIB.open}">Filters${libActive()?' ('+libActive()+')':''}</button></div>${LIB.open?libFilters():''}${LIB.packsBox?libPacksBox():''}
-   <p class="muted">${r.length.toLocaleString('en')} deck${r.length===1?'':'s'}</p>
-   <div class="decks">${rows}</div>${r.length>LIB.n?'<div class="btns"><button class="ghost" id="lib-more">Show more</button></div>':''}</main>`}
+  if(!LIB.idx){libLoad();return `<main class="page"><h1>Deck database</h1>${LIB.err?`<p class="bad">${esc(LIB.err)}</p><div class="btns" style="justify-content:flex-start"><button class="ghost" id="lib-retry">Try again</button></div>`:'<p class="muted">Loading the newest decks…</p>'}</main>`}
+  const x=LIB.res?LIB.full:LIB.idx,r=LIB.res||x.decks,pages=Math.max(1,Math.ceil(r.length/PER)),pg=Math.min(LIB.page,pages-1);
+  const rows=r.slice(pg*PER,pg*PER+PER).map(([i,n,u,dt,vt,hs])=>`<div class="deck" data-lib="${i}" data-libd="${dt}">${heroStrip(hs.map(h=>x.heroes[h]).filter(id=>MC[id]))}<b>${esc(n)}</b><small>${u?esc(u)+' · ':''}${dt} · ♥ ${vt}</small></div>`).join('');
+  const nav=pages>1?`<div class="pager"><button class="ghost" data-lpg="0" ${pg?'':'disabled'} aria-label="First page">«</button><button class="ghost" data-lpg="${pg-1}" ${pg?'':'disabled'} aria-label="Previous page">‹</button><span>Page ${pg+1} of ${pages.toLocaleString('en')}</span><button class="ghost" data-lpg="${pg+1}" ${pg<pages-1?'':'disabled'} aria-label="Next page">›</button><button class="ghost" data-lpg="${pages-1}" ${pg<pages-1?'':'disabled'} aria-label="Last page">»</button></div>`:'';
+  const tot=x.total||(LIB.full&&LIB.full.decks.length)||x.decks.length;
+  return `<main class="page"><h1>Deck database</h1><p class="lede">${tot.toLocaleString('en')} published decks from RingsDB, kept in this site and updated every day (last update ${esc(x.updated)}).</p>
+   <form class="libbar" id="libform"><input id="libq" type="search" placeholder="Deck name, hero or author" value="${esc(LIB.q)}" autocomplete="off" enterkeyhint="search">
+    <button class="gold" type="submit" ${LIB.searching?'disabled':''}>${LIB.searching?'Searching…':'Search'}</button>
+    <button class="ghost ${LIB.open?'on':''}" type="button" id="lib-ftog" aria-expanded="${LIB.open}">Filters${libActive()?' ('+libActive()+')':''}</button></form>${LIB.open?libFilters():''}${LIB.packsBox?libPacksBox():''}
+   ${LIB.err2?`<p class="bad">${esc(LIB.err2)}</p>`:''}
+   <div class="libres"><h2>${LIB.res?`${r.length.toLocaleString('en')} deck${r.length===1?'':'s'} found`:'Newest decks'}${LIB.res?' <button class="ghost sm" id="lib-reset">Show newest</button>':''}</h2>
+   ${rows?`<div class="decks">${rows}</div>`:'<p class="muted">No decks match. Try fewer filters.</p>'}${nav}</div></main>`}
 function libRefocus(id){const b=document.getElementById(id);if(b){b.focus();try{b.setSelectionRange(b.value.length,b.value.length)}catch(e){}}}
-function libAddCard(el){const k=el.dataset.lcard,v=norm(el.value);if(!v)return;const names=libNames().map(norm);if(!names.includes(v))return;
-  if(!LIB.f[k].includes(v))LIB.f[k].push(v);el.value='';LIB.n=60;H.render();libRefocus(el.id)}
+function libAddCard(el){const k=el.dataset.lcard,v=norm(el.value);if(!v)return;if(!libNames().map(norm).includes(v))return;
+  if(!LIB.f[k].includes(v))LIB.f[k].push(v);el.value='';H.render();libRefocus(el.id)}
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.id==='libq'){LIB.q=t.value;LIB.n=60;H.render();libRefocus('libq');return}
-  if(t.dataset&&t.dataset.lcard){if(libNames().map(norm).includes(norm(t.value))&&e.inputType!=='insertText')libAddCard(t);return}
-  if(t.dataset&&t.dataset.lf&&t.tagName==='INPUT'&&t.type!=='checkbox'){LIB.f[t.dataset.lf]=t.value;LIB.n=60;const id=t.id;H.render();libRefocus(id)}});
+  if(t.id==='libq'){LIB.q=t.value;return}
+  if(t.dataset&&t.dataset.lcard){if(e.inputType!=='insertText'&&e.inputType!=='deleteContentBackward'&&libNames().map(norm).includes(norm(t.value)))libAddCard(t);return}
+  if(t.dataset&&t.dataset.lf&&t.tagName==='INPUT'&&t.type!=='checkbox')LIB.f[t.dataset.lf]=t.value});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset&&t.dataset.lcard){libAddCard(t);return}
   if(t.dataset&&t.dataset.lpack){const all=libPacks(),on=new Set(LIB.packs||all);t.checked?on.add(t.dataset.lpack):on.delete(t.dataset.lpack);LIB.packs=on.size===all.length?null:all.filter(p=>on.has(p));
-    try{LIB.packs?localStorage.setItem('mk.libpacks',JSON.stringify(LIB.packs)):localStorage.removeItem('mk.libpacks')}catch(e){}LIB.n=60;H.render();return}
-  if(t.dataset&&t.dataset.lf&&(t.tagName==='SELECT'||t.type==='checkbox')){const k=t.dataset.lf;LIB.f[k]=t.type==='checkbox'?t.checked:k==='core'?+t.value:t.value;LIB.n=60;H.render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.lcard){e.preventDefault();libAddCard(e.target)}});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-lib],[data-libsort],[data-lrm],#lib-back,#lib-add,#lib-more,#lib-ftog,#lib-packs,#lib-px,#lib-px2,#lib-pall,#lib-pnone,#lib-clear,#libpbg');if(!t)return;
+    try{LIB.packs?localStorage.setItem('mk.libpacks',JSON.stringify(LIB.packs)):localStorage.removeItem('mk.libpacks')}catch(e){}H.render();return}
+  if(t.dataset&&t.dataset.lf&&(t.tagName==='SELECT'||t.type==='checkbox')){const k=t.dataset.lf;LIB.f[k]=t.type==='checkbox'?t.checked:k==='core'?+t.value:t.value}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t.dataset)return;
+  if(t.dataset.lcard){e.preventDefault();if(t.value.trim())libAddCard(t);else libSearch();return}
+  if(t.dataset.lf&&t.tagName==='INPUT'){e.preventDefault();libSearch()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='libform')return;e.preventDefault();const q=document.getElementById('libq');if(q)LIB.q=q.value;if(q)q.blur();libSearch()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-lib],[data-libsort],[data-lrm],#lib-back,#lib-add,#lib-more,#lib-ftog,#lib-packs,#lib-px,#lib-px2,#lib-pall,#lib-pnone,#lib-clear,#libpbg,#lib-retry,#lib-reset,[data-lpg]');if(!t)return;
+  if(t.dataset.lpg){LIB.page=+t.dataset.lpg;H.render();const r=document.querySelector('.libres');if(r)r.scrollIntoView({block:'start'});return}
+  if(t.id==='lib-retry'){LIB.tried=false;LIB.err='';H.render();return}
+  if(t.id==='lib-reset'){LIB.res=null;LIB.page=0;return H.render()}
   if(t.id==='libpbg'){if(e.target===t){LIB.packsBox=false;H.render()}return}
   if(t.id==='lib-ftog'){LIB.open=!LIB.open;return H.render()}
   if(t.id==='lib-packs'){LIB.packsBox=true;return H.render()}
   if(t.id==='lib-px'||t.id==='lib-px2'){LIB.packsBox=false;return H.render()}
   if(t.id==='lib-pall'||t.id==='lib-pnone'){LIB.packs=t.id==='lib-pall'?null:[];try{LIB.packs?localStorage.setItem('mk.libpacks','[]'):localStorage.removeItem('mk.libpacks')}catch(e){}return H.render()}
-  if(t.id==='lib-clear'){LIB.f={sphere:'',core:3,top:'=',thr:'',used:[],unused:[],author:'',name:'',sort:LIB.f.sort,desc:false};LIB.packs=null;try{localStorage.removeItem('mk.libpacks')}catch(e){}return H.render()}
+  if(t.id==='lib-clear'){LIB.f={sphere:'',core:3,top:'=',thr:'',used:[],unused:[],author:'',name:'',sort:LIB.f.sort,desc:false};LIB.packs=null;LIB.q='';try{localStorage.removeItem('mk.libpacks')}catch(e){}return H.render()}
   if(t.dataset.lrm){const[k,i]=t.dataset.lrm.split(':');LIB.f[k].splice(+i,1);return H.render()}
   if(t.dataset.lib)return libOpen(+t.dataset.lib,t.dataset.libd);
-  if(t.dataset.libsort){LIB.sort=t.dataset.libsort;LIB.n=60;return H.render()}
   if(t.id==='lib-back'){ui.libView=null;return H.render()}
-  if(t.id==='lib-more'){LIB.n+=60;return H.render()}
   if(t.id==='lib-add'&&ui.libView&&ui.libView.deck){const d=ui.libView.deck,l=deckList();l.push({name:d.name,heroes:d.heroes,cards:d.cards,from:'ringsdb:'+ui.libView.src.i});saveDecks(l);ui.libView.added=true;H.render()}});

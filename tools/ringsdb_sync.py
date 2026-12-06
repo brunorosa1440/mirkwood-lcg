@@ -85,25 +85,25 @@ def main():
 
     for y, m in years.items():
         save(os.path.join(OUT, f'{y}.json'), sorted(m.values(), key=lambda d: d['i']))
-    # a light index for the app: everything except the card lists
-    allh, hix, idx, total = [], {}, [], 0
-    allc, cix = [], {}
-    def ci(c):
-        if c not in cix: cix[c] = len(allc); allc.append(c)
-        return cix[c]
+    # a light index for the app (searched only when you press Search) and a small file with the newest decks
+    alld = []
     for fn in sorted(os.listdir(OUT)):
-        if not re.fullmatch(r'\d{4}\.json', fn): continue
-        for d in load(os.path.join(OUT, fn), []):
-            hs = []
-            for h in d['h']:
-                if h not in hix: hix[h] = len(allh); allh.append(h)
-                hs.append(hix[h])
-            # cards as numbers: card number * 8 + copies - 1
-            cs = [ci(c) * 8 + max(0, min(7, n - 1)) for c, n in d['s']]
-            idx.append([d['i'], d['n'], d['u'], d['d'], d['v'], hs, d.get('t') or 0, d.get('ds', 0), cs]); total += 1
-    idx.sort(key=lambda r: r[3], reverse=True)
-    save(os.path.join(OUT, 'index.json'), {'updated': datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC'), 'heroes': allh, 'cards': allc,
-        'coreq': [coreq.get(c, 0) for c in allc], 'decks': idx})
+        if re.fullmatch(r'\d{4}\.json', fn): alld += load(os.path.join(OUT, fn), [])
+    alld.sort(key=lambda d: (d['d'], d['i']), reverse=True)
+    total = len(alld)
+    stamp = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+    def make(decks):
+        allh, hix, allc, cix, rows = [], {}, [], {}, []
+        def ix(tab, m, c):
+            if c not in m: m[c] = len(tab); tab.append(c)
+            return m[c]
+        for d in decks:
+            hs = [ix(allh, hix, h) for h in d['h']]
+            cs = [ix(allc, cix, c) * 8 + max(0, min(7, n - 1)) for c, n in d['s']]  # card number * 8 + copies - 1
+            rows.append([d['i'], d['n'], d['u'], d['d'], d['v'], hs, d.get('t') or 0, d.get('ds', 0), cs])
+        return {'updated': stamp, 'total': total, 'heroes': allh, 'cards': allc, 'coreq': [coreq.get(c, 0) for c in allc], 'decks': rows}
+    save(os.path.join(OUT, 'index.json'), make(alld))
+    save(os.path.join(OUT, 'recent.json'), make(alld[:48]))
     save(os.path.join(OUT, 'state.json'), {'next': day.isoformat(), 'total': total})
     print(f'added/updated {added} decklists, archive now {total}, next day {day}, cards without a match {unknown}')
 
