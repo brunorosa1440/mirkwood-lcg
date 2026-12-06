@@ -49,11 +49,12 @@ def main():
         d = v[0]
         if d.get('back') == 'player': by_np.setdefault(norm(d['name']) + '|' + norm(d.get('pack')), cid)
     cards = get(API + 'cards/') or []
-    code2id, unknown = {}, 0
+    code2id, unknown, coreq = {}, 0, {}
     for c in cards:
         oid = (c.get('octgnid') or '').lower()
         cid = oid if oid in ours else by_np.get(norm(c.get('name')) + '|' + norm(c.get('pack_name')))
         code2id[c['code']] = cid or ('r:' + c['code'])
+        if c.get('pack_code') == 'Core' and cid: coreq[cid] = c.get('quantity') or 0
         if not cid: unknown += 1
     # keep RingsDB's own card list too, so the archive still makes sense without RingsDB
     save(os.path.join(OUT, 'cards_ringsdb.json'), {c['code']: [c.get('name'), c.get('pack_name'), c.get('type_name'), c.get('sphere_name'), c.get('octgnid')] for c in cards})
@@ -76,7 +77,8 @@ def main():
             d = (x.get('date_creation') or day.isoformat())[:10]
             year(int(d[:4]))[x['id']] = {'i': x['id'], 'n': x.get('name') or 'Deck', 'u': x.get('username') or x.get('user_name') or '',
                 'd': d, 'v': x.get('nb_votes') or x.get('nb_likes') or 0, 'f': x.get('nb_favorites') or 0,
-                'h': heroes, 's': slots, **({'x': side} if side else {}), 't': x.get('starting_threat')}
+                'h': heroes, 's': slots, **({'x': side} if side else {}), 't': x.get('starting_threat'),
+                **({'ds': 1} if (x.get('description_md') or '').strip() else {})}
             added += 1
         day += datetime.timedelta(days=1)
         time.sleep(0.25)
@@ -85,6 +87,10 @@ def main():
         save(os.path.join(OUT, f'{y}.json'), sorted(m.values(), key=lambda d: d['i']))
     # a light index for the app: everything except the card lists
     allh, hix, idx, total = [], {}, [], 0
+    allc, cix = [], {}
+    def ci(c):
+        if c not in cix: cix[c] = len(allc); allc.append(c)
+        return cix[c]
     for fn in sorted(os.listdir(OUT)):
         if not re.fullmatch(r'\d{4}\.json', fn): continue
         for d in load(os.path.join(OUT, fn), []):
@@ -92,9 +98,12 @@ def main():
             for h in d['h']:
                 if h not in hix: hix[h] = len(allh); allh.append(h)
                 hs.append(hix[h])
-            idx.append([d['i'], d['n'], d['u'], d['d'], d['v'], hs]); total += 1
+            # cards as numbers: card number * 8 + copies - 1
+            cs = [ci(c) * 8 + max(0, min(7, n - 1)) for c, n in d['s']]
+            idx.append([d['i'], d['n'], d['u'], d['d'], d['v'], hs, d.get('t') or 0, d.get('ds', 0), cs]); total += 1
     idx.sort(key=lambda r: r[3], reverse=True)
-    save(os.path.join(OUT, 'index.json'), {'updated': datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC'), 'heroes': allh, 'decks': idx})
+    save(os.path.join(OUT, 'index.json'), {'updated': datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC'), 'heroes': allh, 'cards': allc,
+        'coreq': [coreq.get(c, 0) for c in allc], 'decks': idx})
     save(os.path.join(OUT, 'state.json'), {'next': day.isoformat(), 'total': total})
     print(f'added/updated {added} decklists, archive now {total}, next day {day}, cards without a match {unknown}')
 
