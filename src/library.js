@@ -16,10 +16,31 @@ async function libSearch(){if(LIB.searching)return;LIB.searching=true;LIB.err2='
   try{if(!LIB.full)LIB.full=libPrep(await loadJSON('data/decklists/index.json'));LIB.res=libRows(LIB.full);LIB.page=0}
   catch(e){LIB.err2='Could not load all the decks. Check your internet connection and try again.'}
   LIB.searching=false;H.render();const r=document.querySelector('.libres');if(r)r.scrollIntoView({block:'start',behavior:'smooth'})}
+// a small, safe Markdown reader for RingsDB descriptions (all HTML is shown as text)
+function libMd(md){const codes=LIB.rcards||{};
+  // a few plain formatting tags written as HTML are kept; any other tag (scripts, images…) is dropped
+  const tags=h=>h.replace(/&lt;(\/?)(b|i|strong|em|u|br|hr|p|ul|ol|li|h[1-6]|blockquote)(?:\s[^&]*?)?\s*\/?&gt;/gi,(m,c,t)=>{t=t.toLowerCase();if(/^h[12]$/.test(t))t='h3';return `<${c}${t}>`})
+    .replace(/&lt;\/?[a-z][^&]*?&gt;/gi,'');
+  const inl=t=>tags(esc(t)).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,txt,url)=>{const c=url.match(/\/card\/(\d{5})/);
+      if(c){const id=(codes[c[1]]&&codes[c[1]][4]||'').toLowerCase();return MC[id]?`<a class="clink" data-def="${id}">${txt}</a>`:`<b>${txt}</b>`}
+      const u=url.replace(/&amp;/g,'&');const href=/^https?:/.test(u)?u:/^\//.test(u)?'https://ringsdb.com'+u:'';return href?`<a href="${esc(href)}" target="_blank" rel="noopener">${txt}</a>`:txt})
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/__([^_]+)__/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g,'$1<i>$2</i>');
+  const out=[];let list=null,para=[];const flush=()=>{if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}if(list){out.push(`<${list.t}>`+list.i.map(x=>'<li>'+inl(x)+'</li>').join('')+`</${list.t}>`);list=null}};
+  for(const raw of String(md).replace(/\r/g,'').split('\n')){const l=raw.trimEnd();let m;
+    if(!l.trim()){flush();continue}
+    if((m=l.match(/^\s{0,3}(#{1,6})\s+(.*)$/))){flush();const n=Math.min(6,m[1].length+2);out.push(`<h${n}>${inl(m[2])}</h${n}>`);continue}
+    if(/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(l)){flush();out.push('<hr>');continue}
+    if((m=l.match(/^\s*>\s?(.*)$/))){flush();out.push('<blockquote>'+inl(m[1])+'</blockquote>');continue}
+    if((m=l.match(/^\s*([-*+•])\s+(.*)$/))||(m=l.match(/^\s*(\d+)[.)]\s+(.*)$/))){const t=/\d/.test(m[1])?'ol':'ul';if(para.length){const p=para;para=[];out.push('<p>'+p.map(inl).join('<br>')+'</p>')}
+      if(!list||list.t!==t){if(list)flush();list={t,i:[]}}list.i.push(m[2]);continue}
+    if(list)flush();para.push(l)}
+  flush();return out.join('')}
 async function libOpen(id,date){const y=date.slice(0,4);ui.libView={loading:true};H.render();
   try{const list=LIB.years[y]||(LIB.years[y]=await loadJSON(`data/decklists/${y}.json`)),d=list.find(x=>x.i===id);
+    LIB.descs=LIB.descs||{};let md='';if(d.ds!==0){try{const dy=LIB.descs[y]||(LIB.descs[y]=await loadJSON(`data/decklists/desc/${y}.json`));md=dy[String(id)]||''}catch(e){}}
+    if(md&&!LIB.rcards){try{LIB.rcards=await loadJSON('data/decklists/cards_ringsdb.json')}catch(e){LIB.rcards={}}}
     const ok=c=>!String(c).startsWith('r:')&&MC[c];const miss=d.h.filter(c=>!ok(c)).length+d.s.filter(([c])=>!ok(c)).length;
-    ui.libView={src:d,miss,deck:{name:d.n,heroes:d.h.filter(ok),cards:d.s.filter(([c])=>ok(c))}}}
+    ui.libView={src:d,miss,md,deck:{name:d.n,heroes:d.h.filter(ok),cards:d.s.filter(([c])=>ok(c))}}}
   catch(e){ui.libView={err:'Could not open this deck. Check your internet connection.'}}
   window.scrollTo(0,0);H.render()}
 function libActive(){const f=LIB.f;return [f.sphere,f.core<3,f.thr!=='',f.used.length,f.unused.length,f.author,f.name,f.desc,LIB.packs].filter(Boolean).length}
@@ -78,6 +99,7 @@ function pageLibrary(){
      ${v.miss?`<p class="muted">${v.miss} card${v.miss>1?'s are':' is'} not in the game yet and ${v.miss>1?'were':'was'} left out.</p>`:''}
      <div class="btns" style="justify-content:flex-start"><button class="gold" id="lib-add" ${v.added?'disabled':''}>${v.added?'Added to your decks ✓':'Add to my decks'}</button><a class="ghost btnl" href="https://ringsdb.com/decklist/view/${s.i}" target="_blank" rel="noopener">Open on RingsDB</a></div>
      ${heroStrip(d.heroes)}
+     ${v.md?`<details class="ldesc" open><summary>Description</summary><div class="md">${libMd(v.md)}</div></details>`:''}
      ${['Ally','Attachment','Event','Player Side Quest','Contract','Treasure'].filter(t=>groups[t]).map(t=>`<h2>${PLURAL[t]||t} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h2><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</main>`}
   if(!LIB.idx){libLoad();return `<main class="page"><h1>Deck database</h1>${LIB.err?`<p class="bad">${esc(LIB.err)}</p><div class="btns" style="justify-content:flex-start"><button class="ghost" id="lib-retry">Try again</button></div>`:'<p class="muted">Loading the newest decks…</p>'}</main>`}
   const x=LIB.res?LIB.full:LIB.idx,r=LIB.res||x.decks,pages=Math.max(1,Math.ceil(r.length/PER)),pg=Math.min(LIB.page,pages-1);

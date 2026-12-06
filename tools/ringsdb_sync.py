@@ -60,7 +60,13 @@ def main():
     save(os.path.join(OUT, 'cards_ringsdb.json'), {c['code']: [c.get('name'), c.get('pack_name'), c.get('type_name'), c.get('sphere_name'), c.get('octgnid')] for c in cards})
 
     state = load(os.path.join(OUT, 'state.json'), {})
-    day = datetime.date.fromisoformat(state['next']) if state.get('next') else START
+    # version 2 also keeps the deck descriptions: an older archive is read again from the start once
+    day = datetime.date.fromisoformat(state['next']) if state.get('next') and state.get('v') == 2 else START
+    os.makedirs(os.path.join(OUT, 'desc'), exist_ok=True)
+    descs = {}
+    def desc(y):
+        if y not in descs: descs[y] = load(os.path.join(OUT, 'desc', f'{y}.json'), {})
+        return descs[y]
     last = datetime.date.today() - datetime.timedelta(days=1)
     years, added = {}, 0
 
@@ -79,10 +85,15 @@ def main():
                 'd': d, 'v': x.get('nb_votes') or x.get('nb_likes') or 0, 'f': x.get('nb_favorites') or 0,
                 'h': heroes, 's': slots, **({'x': side} if side else {}), 't': x.get('starting_threat'),
                 **({'ds': 1} if (x.get('description_md') or '').strip() else {})}
+            md = (x.get('description_md') or '').strip()
+            if md: desc(int(d[:4]))[str(x['id'])] = md
+            else: desc(int(d[:4])).pop(str(x['id']), None)
             added += 1
         day += datetime.timedelta(days=1)
         time.sleep(0.25)
 
+    for y, m in descs.items():
+        save(os.path.join(OUT, 'desc', f'{y}.json'), m)
     for y, m in years.items():
         save(os.path.join(OUT, f'{y}.json'), sorted(m.values(), key=lambda d: d['i']))
     # a light index for the app (searched only when you press Search) and a small file with the newest decks
@@ -104,7 +115,7 @@ def main():
         return {'updated': stamp, 'total': total, 'heroes': allh, 'cards': allc, 'coreq': [coreq.get(c, 0) for c in allc], 'decks': rows}
     save(os.path.join(OUT, 'index.json'), make(alld))
     save(os.path.join(OUT, 'recent.json'), make(alld[:48]))
-    save(os.path.join(OUT, 'state.json'), {'next': day.isoformat(), 'total': total})
+    save(os.path.join(OUT, 'state.json'), {'next': day.isoformat(), 'total': total, 'v': 2})
     print(f'added/updated {added} decklists, archive now {total}, next day {day}, cards without a match {unknown}')
 
 if __name__ == '__main__':
