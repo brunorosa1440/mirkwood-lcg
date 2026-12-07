@@ -264,6 +264,7 @@ html:has(.modal),html:has(.modal) body,html.lock,html.lock body{overflow:hidden}
 .acl button{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:7px;background:none;color:var(--sc);font:600 15px Figtree,system-ui,sans-serif;text-align:left;cursor:pointer}
 .acl button.on,.acl button:hover{background:#2c251e}.acl .coin{font-size:13px}.acl i{color:var(--sc);opacity:.8;font-size:13px;font-weight:500}.acl b{color:var(--sc)}
 .libf .chipb .coin{font-size:12px;vertical-align:-2px}
+.hasd{color:var(--gold)}
 .ldesc{margin:18px 0;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:#15120f;max-width:820px}.ldesc summary{cursor:pointer;font-weight:700;color:var(--gold)}
 .md{line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.md h3,.md h4,.md h5,.md h6{margin:14px 0 6px;font-family:Figtree,sans-serif}.md p{margin:8px 0}.md ul,.md ol{margin:6px 0 6px 22px;padding:0}
 .md blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #6b5c47;color:var(--mut);font-style:italic}.md hr{border:0;border-top:1px solid var(--line);margin:12px 0}.md a{color:#7fb3e8}.md .clink{cursor:pointer;text-decoration:none;color:#7fb3e8}
@@ -842,7 +843,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','library','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.06-2311</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.07-0955</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1204,7 +1205,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.06-2311';
+{const VER='2026.12.07-0955';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1847,11 +1848,11 @@ function pageLibrary(){
      ${v.miss?`<p class="muted">${v.miss} card${v.miss>1?'s are':' is'} not in the game yet and ${v.miss>1?'were':'was'} left out.</p>`:''}
      <div class="btns" style="justify-content:flex-start"><button class="gold" id="lib-add" ${v.added?'disabled':''}>${v.added?'Added to your decks ✓':'Add to my decks'}</button><a class="ghost btnl" href="https://ringsdb.com/decklist/view/${s.i}" target="_blank" rel="noopener">Open on RingsDB</a></div>
      ${heroStrip(d.heroes)}
-     ${v.md?`<details class="ldesc" open><summary>Description</summary><div class="md">${libMd(v.md)}</div></details>`:''}
+     ${v.md?`<details class="ldesc" open><summary>Description</summary><div class="md">${libMd(v.md)}</div></details>`:'<p class="muted">The author did not write a description for this deck on RingsDB.</p>'}
      ${['Ally','Attachment','Event','Player Side Quest','Contract','Treasure'].filter(t=>groups[t]).map(t=>`<h2>${PLURAL[t]||t} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h2><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</main>`}
   if(!LIB.idx){libLoad();return `<main class="page"><h1>Deck database</h1>${LIB.err?`<p class="bad">${esc(LIB.err)}</p><div class="btns" style="justify-content:flex-start"><button class="ghost" id="lib-retry">Try again</button></div>`:'<p class="muted">Loading the newest decks…</p>'}</main>`}
   const x=LIB.res?LIB.full:LIB.idx,r=LIB.res||x.decks,pages=Math.max(1,Math.ceil(r.length/PER)),pg=Math.min(LIB.page,pages-1);
-  const rows=r.slice(pg*PER,pg*PER+PER).map(([i,n,u,dt,vt,hs])=>`<div class="deck" data-lib="${i}" data-libd="${dt}">${heroStrip(hs.map(h=>x.heroes[h]).filter(id=>MC[id]))}<b>${esc(n)}</b><small>${u?esc(u)+' · ':''}${dt} · ♥ ${vt}</small></div>`).join('');
+  const rows=r.slice(pg*PER,pg*PER+PER).map(([i,n,u,dt,vt,hs,,ds])=>`<div class="deck" data-lib="${i}" data-libd="${dt}">${heroStrip(hs.map(h=>x.heroes[h]).filter(id=>MC[id]))}<b>${esc(n)}</b><small>${u?esc(u)+' · ':''}${dt} · ♥ ${vt}${ds?' · <span class="hasd">✎ Description</span>':''}</small></div>`).join('');
   const nav=pages>1?`<div class="pager"><button class="ghost" data-lpg="0" ${pg?'':'disabled'} aria-label="First page">«</button><button class="ghost" data-lpg="${pg-1}" ${pg?'':'disabled'} aria-label="Previous page">‹</button><span>Page ${pg+1} of ${pages.toLocaleString('en')}</span><button class="ghost" data-lpg="${pg+1}" ${pg<pages-1?'':'disabled'} aria-label="Next page">›</button><button class="ghost" data-lpg="${pages-1}" ${pg<pages-1?'':'disabled'} aria-label="Last page">»</button></div>`:'';
   const tot=x.total||(LIB.full&&LIB.full.decks.length)||x.decks.length;
   return `<main class="page"><h1>Deck database</h1><p class="lede">${tot.toLocaleString('en')} published decks from RingsDB, kept in this site and updated every day (last update ${esc(x.updated)}).</p>
