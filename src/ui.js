@@ -361,6 +361,7 @@ function bump(uid,d,cost,c){const h=payers(c).find(x=>x.uid===+uid);if(!h)return
 
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;ui.focusQ=true;H.render();ui.focusQ=false}if(e.target.id==='bname')ui.build.name=e.target.value;if(e.target.id==='bq'){ui.bq=e.target.value;H.render();const b=document.getElementById('bq');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}});
 document.addEventListener('click',e=>{
+  if(ui.phm&&!e.target.closest('.phmenu')){ui.phm=null;H.render();return}
   if(ui.mcm&&!e.target.closest('.cmenu')){const cd=e.target.closest('[data-uid]'),same=!cd||cd.closest('.modal')||+cd.dataset.uid===ui.mcm.uid;ui.mcm=null;if(same){H.render();return}}
   if(ui.mpm&&!e.target.closest('.pmenu')){const pl=e.target.closest('[data-mpile]'),same=!pl||pl.dataset.mpile===ui.mpm.k;ui.mpm=null;if(same){H.render();return}}
   if(ui.more&&!e.target.closest('.more,#tmore')){ui.more=false;H.render();if(!e.target.closest('button,[data-uid],.pile'))return}
@@ -460,7 +461,7 @@ document.addEventListener('mouseover',e=>{
 document.addEventListener('mousedown',hideHov);
 document.addEventListener('mouseleave',hideHov);
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{$('#app').style.removeProperty('--ch');route()==='table'&&H.render()},120)});
-window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;if(location.hash!=='#library')ui.libView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;ui.mpm=null;ui.mcm=null;H.render()});
+window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#decks')ui.deckView=null;if(location.hash!=='#library')ui.libView=null;ui.zoom=null;ui.mzoom=null;ui.mpileView=null;ui.mpm=null;ui.mcm=null;ui.phm=null;H.render()});
 
 // keep the table still: no pinch zoom, no double-tap zoom
 {const onTable=()=>route()==='table';

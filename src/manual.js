@@ -4,6 +4,9 @@ const MZ={quest:'Quest',questDeck:'Quest deck',edeck:'Encounter deck',edeck2:'Se
 const PZ=(b,p)=>p===2?b+'2':b,own=c=>c.o||1,base=k=>({hand2:'hand',deck2:'deck',discard2:'discard',heroes2:'heroes',play2:'play',engaged2:'engaged'}[k]||k);
 const bothZ=b=>[...M.z[b],...(M.z[b+'2']||[])];
 const PHD={Setup:'Prepare the table',Resource:'Gain resources, draw 1',Planning:'Play cards',Quest:'Commit characters',Travel:'Travel to a location',Encounter:'Engage enemies',Combat:'Shadows, defend, attack',Refresh:'Ready cards, threat +1'};
+const PSTEP={Resource:['Action window'],Planning:['Action window'],Quest:['Action window','Commit characters','Reveal encounter cards','Quest resolution'],Travel:['Travel opportunity'],
+  Encounter:['Optional engagement','Engagement checks'],Combat:['Deal shadow cards','Enemy attacks','Player attacks'],Refresh:['Action window']};
+const mStepName=()=>{const st=PSTEP[M.phase];return st?st[Math.min(M.step||0,st.length-1)]:PHD[M.phase]||''};
 const MPH=['Resource','Planning','Quest','Travel','Encounter','Combat','Refresh'];
 const OUT=['hand','deck','discard','hand2','deck2','discard2','edeck','edeck2','ediscard','victory','setAside','questDeck']; // tokens are cleared when a card goes here
 const mcd=c=>mdef(c.id,c.side||0);
@@ -156,6 +159,11 @@ function mPrevStage(){
   if(!p)return mLog('There is no previous stage.');
   const q=M.z.quest[0];if(q&&mcd(q).type==='Quest'){M.z.quest.shift();q.side=0;mclean(q);M.z.questDeck.unshift(q)}
   M.z.victory=M.z.victory.filter(c=>c!==p);p.side=MC[p.id]&&MC[p.id].length>1?1:0;M.z.quest.unshift(p);mLog(`Back to the previous stage: ${mN(p)}.`)}
+function mPhaseNext(){if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1);M.step=0}
+// jump to a phase and step from the list (going forward passes through the phases in between)
+function mPhaseGo(ph,step){if(ph!==M.phase){const i=MPH.indexOf(ph),j=MPH.indexOf(M.phase);if(j<0||i>j){let n=0;while(M.phase!==ph&&n++<10)mPhaseNext()}else M.phase=ph}M.step=step}
+function mPhaseMenu(){const m=ui.phm;if(!m)return'';
+  return `<div class="pmenu phmenu" style="left:${m.x}px;top:${m.y}px">${MPH.map(ph=>`<div class="phg ${ph===M.phase?'on':''}"><b>${ph.toUpperCase()}</b>${PSTEP[ph].map((st,i)=>`<button data-mphgo="${ph}:${i}" class="${ph===M.phase&&i===(M.step||0)?'cur':''}">› ${st}</button>`).join('')}</div>`).join('')}</div>`}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
   i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
 
@@ -216,12 +224,12 @@ function mboard(){
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
-    <span class="phs"><button class="phb" id="m-ph-" aria-label="Previous phase" title="Previous phase">‹</button><button class="phpill" id="m-ph+" title="Tap for the next phase">${M.round?`<i>R${M.round}</i>`:''}<b class="ph">${esc(ph)}</b><span class="phd">· ${PHD[ph]||''}</span></button></span>
+    <span class="phs"><button class="phb" id="m-ph-" aria-label="Previous phase" title="Previous phase">‹</button><button class="phpill" id="m-ph+" title="Tap for the next step. Hold for the list of phases">${M.round?`<i>R${M.round}</i>`:''}<b class="ph">${esc(ph)}</b><span class="phd">· ${esc(mStepName())}</span></button></span>
     ${prompt}
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
@@ -360,7 +368,9 @@ function mClick(e,t){
   if(id==='m-pickx'){ui.mpick=null;H.render();return true}
   const k=ui.mpileView||(ui.mpm&&ui.mpm.k);if(ui.mpm&&t.closest('.pmenu'))ui.mpm=null;
   const ap=M.ap||1,kb=base(k||'');
-  const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>mPhase(-1),'m-ph+':()=>{if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com);if(q.length){q.forEach(c=>c.com=false);mLog('Quest phase over: characters are no longer committed.')}}mPhase(1)},
+  const A={'m-thr-':()=>setThr(ap,thrOf(ap)-1),'m-thr+':()=>setThr(ap,thrOf(ap)+1),'m-ph-':()=>{if((M.step||0)>0){M.step--;return}mPhase(-1);M.step=(PSTEP[M.phase]||[0]).length-1},
+    'm-ph+':()=>{const st=PSTEP[M.phase];if(st&&(M.step||0)<st.length-1){M.step=(M.step||0)+1;return}mPhaseNext()},
+
     'm-collect':()=>{for(const h of bothZ('heroes'))if(mcd(h).type==='Hero')h.res++;mLog('Each hero gains 1 resource.');for(let p=1;p<=(M.np||1);p++)mDraw(1,p)},
     'm-refresh':()=>{for(const c of mAll()){c.exh=false;c.com=false}M.threat++;if(pl2())M.threat2++;mLog(`All cards ready. Threat +1${pl2()?' for each player':''}.`)},
     'm-shadows':()=>{for(const e of bothZ('engaged'))mShadow(e)},
@@ -371,6 +381,7 @@ function mClick(e,t){
     'm-rev':()=>mReveal(k||'edeck'),
     'm-reshuf':()=>{const to=kb==='discard'?PZ('deck',ap):'edeck';M.z[to].push(...M.z[k].map(mclean));M.z[k]=[];shuffle(M.z[to]);mLog(`${MZ[k]} shuffled into ${MZ[to]}.`)}};
   if(A[id]){mAct(A[id]);return true}
+  if(t.dataset.mphgo){const[ph,i]=t.dataset.mphgo.split(':');ui.phm=null;mAct(()=>mPhaseGo(ph,+i));return true}
   if(id==='m-mfull'){if(ui.mcm){ui.mzoom=ui.mcm.uid;ui.mcm=null}ui.mfull=true;H.render();return true}
   if(t.dataset.mtsel&&ui.mcm){ui.mcm.tok=t.dataset.mtsel;H.render();return true}
   const fromMenu=!!(ui.mcm&&t.closest('.cmenu'));const c=fromMenu?mFind(ui.mcm.uid):ui.mzoom&&mFind(ui.mzoom);
@@ -399,6 +410,12 @@ function mClick(e,t){
     mOpenPlay(c2,null);return true}
   if(t.closest('.pile')&&t.closest('[data-mpile]')){ui.mpileView=t.closest('[data-mpile]').dataset.mpile;H.render();return true}
   return false}
+// hold the phase button (or right-click it) for the list of phases
+{let tm=0,held=false;const open=el=>{const r=el.getBoundingClientRect();ui.phm={x:Math.max(6,Math.min(r.left,innerWidth-250)),y:r.bottom+6};H.render()};
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.phpill');if(!b)return;held=false;clearTimeout(tm);tm=setTimeout(()=>{held=true;open(b)},450)});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(tm),true));
+ document.addEventListener('click',e=>{if(held&&e.target.closest('.phpill')){held=false;e.stopPropagation();e.preventDefault()}},true);
+ document.addEventListener('contextmenu',e=>{const b=e.target.closest('.phpill');if(!b)return;e.preventDefault();open(b)})}
 // drag and drop with the mouse: the card follows the pointer and a dashed box shows where it will go.
 // Drop on a zone to move it there, or on another card to attach it.
 const DG={};
