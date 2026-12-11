@@ -155,6 +155,13 @@ button.sc:hover{border-color:var(--gold)}
 .phg{display:grid;gap:5px;padding:8px;border-radius:10px;border:1px solid #3a332b;background:#1f1a16}.phg>b{font:700 13px Figtree,system-ui,sans-serif;letter-spacing:.04em;color:var(--ink)}
 .phg button{height:30px;font-size:13px}.phg.on{background:#e3b75f;border-color:#e3b75f}.phg.on>b{color:#1b1610}.phg.on button{background:transparent;border-color:transparent;color:#2a2116}
 .phg.on button.cur{background:#1b1610;color:#f3e9d8}
+.kwb{display:inline-flex;align-items:center;gap:6px;padding:0 12px;font:600 14px Figtree,system-ui,sans-serif}@media (max-width:900px){.kwt{display:none}.kwb{padding:0}}
+.kwbox{position:fixed;z-index:70;right:12px;top:calc(62px + env(safe-area-inset-top));width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-radius:14px;background:#1b1713f5;border:1px solid #3a332b;box-shadow:0 14px 36px #000c;backdrop-filter:blur(6px)}
+.kwbox.min{max-height:none}.kwh{display:flex;align-items:center;gap:4px}.kwh b{flex:1;font:700 15px Figtree,system-ui,sans-serif}.kwh .ib{min-width:34px;min-height:34px}
+.kwbox input[type=search]{font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid #4a4034;background:#0f0d0b;color:var(--ink)}
+.kwbox .chk{font-size:13px;color:var(--mut)}.kwl{overflow:auto;min-height:0;flex:1}
+.kwl details{border-bottom:1px solid #2e2822}.kwl summary{padding:9px 2px;font:600 14.5px Figtree,system-ui,sans-serif;cursor:pointer;list-style:none}.kwl summary::-webkit-details-marker{display:none}
+.kwl details[open] summary{color:var(--gold)}.kwl p{margin:0 2px 10px;font-size:14px;line-height:1.45;color:#d9cdb8}
 #dragghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;margin:0;box-shadow:0 16px 36px #000c;border-color:var(--gold);transition:none;opacity:.96}
 #dragghost .bd,#dragghost .attb{display:none}
 .dragsrc{opacity:.35}html.dragging,html.dragging *{cursor:grabbing!important}
@@ -847,7 +854,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','library','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.11-1955</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.11-2000</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1210,7 +1217,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.11-1955';
+{const VER='2026.12.11-2000';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1440,8 +1447,12 @@ function mPhaseNext(){if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ
 function mPhaseGo(ph,step){if(ph!==M.phase){const i=MPH.indexOf(ph),j=MPH.indexOf(M.phase);if(j<0||i>j){let n=0;while(M.phase!==ph&&n++<10)mPhaseNext()}else M.phase=ph}M.step=step}
 function mPhaseMenu(){const m=ui.phm;if(!m)return'';
   return `<div class="pmenu phmenu" style="left:${m.x}px;top:${m.y}px">${MPH.map(ph=>`<div class="phg ${ph===M.phase?'on':''}"><b>${ph.toUpperCase()}</b>${PSTEP[ph].map((st,i)=>`<button data-mphgo="${ph}:${i}" class="${ph===M.phase&&i===(M.step||0)?'cur':''}">› ${st}</button>`).join('')}</div>`).join('')}</div>`}
-function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
-  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
+// start of the resource phase: each hero gets 1 resource and each player draws 1 card
+function mResourcePhase(){for(let p=1;p<=(M.np||1);p++){const hs=M.z[PZ('heroes',p)].filter(c=>mcd(c).type==='Hero');hs.forEach(h=>h.res=(h.res||0)+1);
+    const dk=M.z[PZ('deck',p)],c=dk.shift();if(c){c.down=false;M.z[PZ('hand',p)].push(c)}
+    mLog(`${M.np>1?'P'+p+': ':''}Resource phase: +1 resource on ${hs.length} hero${hs.length===1?'':'es'}${c?', drew 1 card':', no cards left to draw'}.`)}}
+function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);mResourcePhase();return}
+  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i];if(d>0&&M.phase==='Resource')mResourcePhase()}
 
 // ---------- rendering ----------
 function mcardEl(c,o={}){
@@ -1496,7 +1507,7 @@ function mboard(){
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
     <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
-    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button>
+    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
@@ -1505,7 +1516,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
@@ -1988,6 +1999,81 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-lib],[data
   if(t.dataset.lib)return libOpen(+t.dataset.lib,t.dataset.libd);
   if(t.id==='lib-back'){ui.libView=null;return H.render()}
   if(t.id==='lib-add'&&ui.libView&&ui.libView.deck){const d=ui.libView.deck,l=deckList();l.push({name:d.name,heroes:d.heroes,cards:d.cards,from:'ringsdb:'+ui.libView.src.i});saveDecks(l);ui.libView.added=true;H.render()}});
+
+// ===== Keywords glossary (short explanations written for this game) =====
+// [name, explanation, pattern used to find it on the cards of the current game]
+const KW=[
+ ['Aflame X','At the end of each round this location takes damage; when its damage reaches X it is destroyed (discarded).',/\bAflame\b/],
+ ['Ambush','When this enemy enters play, each player, in turn order, makes an engagement check against it.',/\bAmbush\b/],
+ ['Archery X','At the start of the combat phase, the players must deal X damage among the characters they control. Defense does not reduce it.',/\bArchery\b/],
+ ['Assault','During the marked quest stage, player effects cannot place progress, and failing the quest damages the city instead of only raising threat.',/\bAssault\b/],
+ ['Battle','Characters committed to this quest count their Attack instead of their Willpower.',/\bBattle\b/],
+ ['Boarding X','When this ship enemy engages a player from the staging area, the top X cards of the Corsair deck also come into play engaged with that player.',/\bBoarding\b/],
+ ['Burn X','The Burn damage is dealt to Lake-town; characters may take some of it instead.',/\bBurn \d/],
+ ['Capture X','Each player puts the top X cards of their captured deck under this card; they are freed when it leaves play.',/\bCapture\b/],
+ ['Deep','After you travel here, this location is replaced by the top card of the Caves deck.',/\bDeep\b/],
+ ['Defense','If the players fail to quest, place progress on the quest instead of raising their threat.',/\bDefense\.\s/],
+ ['Devoted','You may play this ally without the matching sphere if each hero you control shares a trait with it.',/\bDevoted\b/],
+ ['Dire','The elimination threat becomes 99 and threat can be reduced by at most 1 per round.',/\bDire\b/],
+ ['Discover X','Look at the top X encounter cards: attach a Loot objective found there and reveal a Hazard.',/\bDiscover\b/],
+ ['Doomed X','When this card is revealed or played, each player raises their threat by X.',/\bDoomed\b/],
+ ['Encounter (player card)','A player card with the encounter back: set aside (up to 3), it costs nothing and is shuffled into the encounter deck by card effects; removed from the game when it leaves play.',/\bEncounter\.\s/],
+ ['Exploration','Players move across a fixed map of locations; you travel only to a location next to the active one.',/\bExploration\b/],
+ ['Grapple','This enemy attaches to a location, cannot be engaged and adds 2 threat to that location while attached.',/\bGrapple\b/],
+ ['Guarded','When this objective enters the staging area, attach the next encounter card to it. You can only claim it after that card has left play.',/\bGuarded\b/],
+ ['Guarded (X)','Discard cards from the encounter deck until one of type X appears and attach this card to it; otherwise it works like Guarded.',/\bGuarded \(/],
+ ['Haven','While this is the active location, the players skip the encounter and combat phases.',/\bHaven\b/],
+ ['Hide X','Hide test: discard X encounter cards and compare their threat to the committed Willpower; fail and the effect happens.',/\bHide \d/],
+ ['Hinder','This enemy does not attack: instead the defending player removes progress from the quest or the active location.',/\bHinder\b/],
+ ['Indestructible','This enemy cannot be destroyed by damage.',/\bIndestructible\b/],
+ ['Investigate X','Look at the top X cards of the Investigation deck, then return them in the same order.',/\bInvestigate\b/],
+ ['Loot','Loot objectives only come into play through Discover; if revealed from the encounter deck they are discarded.',/\bLoot\b/],
+ ['Looter','After it engages you, this enemy takes a random card from your hand and the top X cards of your deck into its loot pile.',/\bLooter\b/],
+ ['Massive','This enemy stays in the staging area, is engaged with every player and attacks each of them.',/\bMassive\b/],
+ ['Mire X','Resource tokens build up on this location each round; at X tokens it is discarded.',/\bMire\b/],
+ ['Opportunity X','Tokens are placed and removed each round; when none remain the location is discarded.',/\bOpportunity\b/],
+ ['Peril','Only the player who revealed it resolves this card, without help or discussion from the others.',/\bPeril\b/],
+ ['Permanent','Stays attached to one hero for the whole campaign; removed if that hero leaves play.',/\bPermanent\b/],
+ ['Phantom','Damage from this enemy\'s attack is cancelled; the defending player raises their threat by that amount instead.',/\bPhantom\b/],
+ ['Pillage X','After this enemy attacks, the defending player discards the top X cards of their deck.',/\bPillage\b/],
+ ['Prowl X','When revealed, the players discard X resources from their heroes\' pools.',/\bProwl\b/],
+ ['Race','Quest stages cannot be defeated outside the quest phase and remain in play after being defeated.',/\bRace\b/],
+ ['Ranged','The character may exhaust to attack an enemy engaged with another player.',/\bRanged\b/],
+ ['Regenerate X','At the start of each round this enemy heals X damage.',/\bRegenerate\b/],
+ ['Restricted','A character can have at most 2 Restricted attachments; if a third is attached, discard one.',/\bRestricted\b/],
+ ['Sack X','Draw X sack cards and resolve their "when sacked" effects.',/\bSack\b/],
+ ['Safe','Travelling here returns the enemies engaged with you to the staging area; at the end of the quest phase it goes to the victory display.',/\bSafe\b/],
+ ['Sailing','Each quest phase a sailing test moves the heading on or off course, based on the "on course" symbols revealed.',/\bSailing\b/],
+ ['Scour','On its own it does nothing; the effect after it resolves when a "scour" effect is triggered.',/\bScour\b/],
+ ['Searches X','When this location leaves play, reveal the top X cards of the out-of-play deck and add the enemies to the staging area.',/\bSearches\b/],
+ ['Secrecy X','While your threat is 20 or less, this card costs X less to play from your hand.',/\bSecrecy\b/],
+ ['Sentinel','The character may exhaust to defend an attack made against another player.',/\bSentinel\b/],
+ ['Siege','Characters committed to this quest count their Defense instead of their Willpower.',/\bSiege\b/],
+ ['Spectral','Characters attacking this enemy use their Willpower instead of their Attack.',/\bSpectral\b/],
+ ['Surge','After this card is revealed, reveal 1 more encounter card (once for each Surge).',/\bSurge\b/],
+ ['Time X','Put X time counters here; remove 1 each refresh phase; when the last is removed, the effect happens.',/\bTime \d/],
+ ['Toughness X','Each time this enemy is dealt damage, it takes X less.',/\bToughness\b/],
+ ['Track','After travelling, discard X cards; if an "On Track" card appears, flip the Search objective to On Track.',/\bTrack\b/],
+ ['Uncharted','These locations enter on their Lost Island side and have no quest points.',/\bUncharted\b/],
+ ['Underworld X','Put X cards from the Underworld deck under this location; when it leaves play they are revealed into the staging area.',/\bUnderworld\b/],
+ ['Vast','To travel here you must exhaust a Mount or a hero; Mounts add extra progress.',/\bVast\b/],
+ ['Venom / Poison','Damage from a Venom enemy also gives the character poison; when its poison equals its hit points it falls unconscious.',/\bVenom\b|\bPoison/],
+ ['Victory X','When this card is defeated or explored it goes to the victory display and is worth X victory points (lower score is better).',/\bVictory\b/],
+ ['Villagers X','Put X Villager tokens on the location or quest; they are not resources.',/\bVillagers\b/],
+];
+function kwInGame(){if(!M)return null;const set=new Set(),zs=Object.values(M.z).flat(),txt=[];
+  const add=c=>{(MC[c.id]||[]).forEach(f=>txt.push((f.kw||'')+' '+(f.text||'')+' '+(f.shadow||'')));(c.att||[]).forEach(add);(c.shadow||[]).forEach(add)};zs.forEach(add);
+  const all=txt.join(' \n ');KW.forEach(([n,,re])=>{if(re.test(all))set.add(n)});return set}
+function mKwBox(){const k=ui.kw;if(!k)return'';const inGame=k.only?kwInGame():null,q=norm(k.q||'');
+  const list=KW.filter(([n,d])=>(!inGame||inGame.has(n))&&(!q||norm(n+' '+d).includes(q)));
+  return `<div class="kwbox ${k.min?'min':''}" role="dialog" aria-label="Keywords"><div class="kwh"><b>Keywords</b><button class="ib" id="kw-min" aria-label="${k.min?'Expand':'Minimise'}">${k.min?'▢':'–'}</button><button class="ib" id="kw-x" aria-label="Close">✕</button></div>
+   ${k.min?'':`<input id="kw-q" type="search" placeholder="Search the keywords…" value="${esc(k.q||'')}" autocomplete="off"><label class="chk"><input type="checkbox" id="kw-only" ${k.only?'checked':''}> Only this game's keywords</label>
+   <div class="kwl">${list.length?list.map(([n,d])=>`<details ${k.open===n?'open':''} data-kw="${esc(n)}"><summary>${esc(n)}</summary><p>${esc(d)}</p></details>`).join(''):`<p class="muted">${inGame?'None of these keywords are on the cards of this game. Untick the box to see them all.':'Nothing found.'}</p>`}</div>`}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('#kw-open,#kw-x,#kw-min');if(!t)return;
+  if(t.id==='kw-open'){ui.kw=ui.kw?null:{q:'',only:true};ui.more=false}else if(t.id==='kw-x')ui.kw=null;else ui.kw.min=!ui.kw.min;H.render()});
+document.addEventListener('input',e=>{if(e.target.id!=='kw-q'||!ui.kw)return;ui.kw.q=e.target.value;H.render();const b=document.getElementById('kw-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
+document.addEventListener('change',e=>{if(e.target.id==='kw-only'&&ui.kw){ui.kw.only=e.target.checked;H.render()}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.kw&&ui.kw){if(d.open)ui.kw.open=d.dataset.kw;else if(ui.kw.open===d.dataset.kw)ui.kw.open=null}},true);
 
 H.render();
 }

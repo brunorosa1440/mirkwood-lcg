@@ -164,8 +164,12 @@ function mPhaseNext(){if(M.phase==='Quest'){const q=[...bothZ('heroes'),...bothZ
 function mPhaseGo(ph,step){if(ph!==M.phase){const i=MPH.indexOf(ph),j=MPH.indexOf(M.phase);if(j<0||i>j){let n=0;while(M.phase!==ph&&n++<10)mPhaseNext()}else M.phase=ph}M.step=step}
 function mPhaseMenu(){const m=ui.phm;if(!m)return'';
   return `<div class="pmenu phmenu" style="left:${m.x}px;top:${m.y}px">${MPH.map(ph=>`<div class="phg ${ph===M.phase?'on':''}"><b>${ph.toUpperCase()}</b>${PSTEP[ph].map((st,i)=>`<button data-mphgo="${ph}:${i}" class="${ph===M.phase&&i===(M.step||0)?'cur':''}">› ${st}</button>`).join('')}</div>`).join('')}</div>`}
-function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);return}
-  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i]}
+// start of the resource phase: each hero gets 1 resource and each player draws 1 card
+function mResourcePhase(){for(let p=1;p<=(M.np||1);p++){const hs=M.z[PZ('heroes',p)].filter(c=>mcd(c).type==='Hero');hs.forEach(h=>h.res=(h.res||0)+1);
+    const dk=M.z[PZ('deck',p)],c=dk.shift();if(c){c.down=false;M.z[PZ('hand',p)].push(c)}
+    mLog(`${M.np>1?'P'+p+': ':''}Resource phase: +1 resource on ${hs.length} hero${hs.length===1?'':'es'}${c?', drew 1 card':', no cards left to draw'}.`)}}
+function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);mResourcePhase();return}
+  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i];if(d>0&&M.phase==='Resource')mResourcePhase()}
 
 // ---------- rendering ----------
 function mcardEl(c,o={}){
@@ -220,7 +224,7 @@ function mboard(){
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
     <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
-    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button>
+    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
@@ -229,7 +233,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
