@@ -133,7 +133,9 @@ function mMove(c,zone,top=false){
   const w=mDetach(c);
   const out=OUT.includes(zone);
   let eng=null;if(zone.startsWith('engaged@')){eng=+zone.split('@')[1];zone='engaged'}
-  for(const a of c.att){mclean(a);a.att=[];(isPlayerCard(a)?M.z[PZ('discard',own(a))]:M.z.ediscard).push(a)}
+  if(out)for(const a of c.att){mclean(a);a.att=[];(isPlayerCard(a)?M.z[PZ('discard',own(a))]:M.z.ediscard).push(a)}
+  // extra threat only counts in the staging area
+  if(w&&w.zone==='staging'&&zone!=='staging'&&c.mt){mLog(`${mN(c)} left the staging area: its extra threat (${c.mt>0?'+':''}${c.mt}) was removed.`);c.mt=0}
   if(out){for(const s of c.shadow)M.z.ediscard.push(mclean(s));c.shadow=[];c.att=[];mclean(c)}
   else{if(c.att.length&&OUT.includes(zone))c.att=[]}
   if(out)c.att=[];
