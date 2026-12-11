@@ -75,6 +75,8 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 // ===== FAQ: questions and answers about cards, phases and rules (filled in over time) =====
 // Each entry: {q:'question or title', a:'answer', tags:['card names, phases… used by the search']}
 const FAQ=[
+ {q:'Entangling Nets',a:'• Engagement still happens: once attached, the enemy still engages during the encounter phase (engagement checks) or through engagement effects, unless another card effect prevents it.\n• Stays attached in combat: the net remains on the enemy after it engages, giving it -2 Attack and -2 Defense during combat.',
+  tags:['Entangling Nets','card','attachment','engagement','engagement checks','encounter phase','combat','enemy']},
 ];
 function mFaqBox(){const k=ui.faq;if(!k)return'';const q=norm(k.q||'');
   const list=FAQ.filter(f=>!q||norm(f.q+' '+f.a+' '+(f.tags||[]).join(' ')).includes(q));
