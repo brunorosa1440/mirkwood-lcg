@@ -22,6 +22,72 @@ const mStagingThreat=()=>M.z.staging.filter(c=>!c.down).reduce((t,c)=>t+mThr(c),
 const mCommitted=()=>[...bothZ('heroes'),...bothZ('play')].filter(c=>c.com).reduce((t,c)=>t+mWP(c),0);
 
 // ---------- setup ----------
+// ----- automatic setup -----
+// The scenario files already place the cards the setup names (staging area, active location, set aside).
+// This reads the first quest card's "Setup" text and does the usual steps that depend on the players:
+// per-player cards, reveals, attachments, cards the players control and enemies engaged with them.
+function mAutoSetup(){const q=M.z.quest[0];if(!q)return[];
+  const T=(MC[q.id]||[]).map(f=>f.text||'').join(' ').replace(/\[[a-z]+\]/gi,'');const m=T.match(/Setup:?\s*([\s\S]*)/i);if(!m)return[];
+  const st=m[1].split(/\bSetup:/i)[0],L=st.toLowerCase(),np=M.np,done=[],N=x=>norm(x);
+  const named=c=>{const n=N(mcd(c).name);return n.length>2&&N(st).includes(n)};
+  const all=()=>['staging','setAside','edeck','active'].flatMap(z=>M.z[z]);
+  const find=(name,zones=['staging','setAside','edeck'])=>{for(const z of zones){const c=M.z[z].find(x=>N(mcd(x).name)===N(name));if(c)return c}return null};
+  const sentences=st.split(/(?<=\.)\s+/);
+  const take=c=>{['staging','setAside','edeck','active'].forEach(z=>M.z[z]=M.z[z].filter(x=>x!==c));return c};
+  // 0. "Add A, B and C to the staging area" / "Make X the active location": cards the file left aside
+  for(const se of sentences){const sm=se.match(/\badd(?:s)?\s+(.+?)\s+to the staging area/i);if(!sm||/each|per player|top|random|different|those|them/i.test(sm[1]))continue;
+    for(let name of sm[1].split(/,\s*(?:and\s+)?|\s+and\s+/)){name=name.replace(/^(?:1 copy of|a copy of|the top|1)\s+/i,'').replace(/\s+(?:objective|location|enemy)s?$/i,'').trim();if(!name)continue;
+      if(M.z.staging.some(x=>N(mcd(x).name)===N(name)))continue;const c=find(name,['setAside','edeck'])||find('The '+name,['setAside','edeck']);if(c){take(c);M.z.staging.push(c);done.push(`${mcd(c).name} added to the staging area.`)}}}
+  for(const se of sentences){const sm=se.match(/make\s+(?:a copy of\s+|1 copy of\s+|the\s+)?(.+?)\s+the active location/i);if(!sm||M.z.active.length)continue;
+    const c=find(sm[1].trim(),['setAside','staging','edeck']);if(c){take(c);M.z.active.push(c);done.push(`${mcd(c).name} is the active location.`)}}
+  // 1. "1 copy of X per player" / "1 X per player": the number of copies follows the number of players
+  for(const se of sentences){const sm=se.match(/(?:1|one)\s+(?:copy of\s+)?(?:the\s+)?([^.,]+?)\s+per player/i);if(!sm||/reveal|encounter card|from the (?:top|encounter)/i.test(sm[1]))continue;
+    const name=sm[1].replace(/^(?:a|an)\s+/i,'').trim(),k=N(name),inS=M.z.staging.filter(c=>N(mcd(c).name)===k);if(!inS.length)continue;
+    while(inS.length>np){const c=inS.pop();M.z.staging=M.z.staging.filter(x=>x!==c);M.z.edeck.push(c)}
+    while(inS.length<np){const c=M.z.edeck.find(x=>N(mcd(x).name)===k);if(!c)break;M.z.edeck=M.z.edeck.filter(x=>x!==c);M.z.staging.push(c);inS.push(c)}
+    done.push(`${np} × ${mcd(inS[0]).name} in the staging area.`)}
+  // 1b. "each player searches … for a copy of X" / "each player adds 1 X to the staging area"
+  for(const se of sentences){const sm=se.match(/each player (?:searches[^.]*?for|adds) (?:a|1|one) (?:copy of )?(.+?)(?: and adds it| to the staging area| and puts it|\.|,)/i);if(!sm)continue;
+    const k=N(sm[1]),inS=M.z.staging.filter(c=>N(mcd(c).name)===k);if(!inS.length)continue;
+    while(inS.length>np){const c=inS.pop();M.z.staging=M.z.staging.filter(x=>x!==c);M.z.edeck.push(c)}
+    while(inS.length<np){const c=M.z.edeck.find(x=>N(mcd(x).name)===k);if(!c)break;M.z.edeck=M.z.edeck.filter(x=>x!==c);M.z.staging.push(c);inS.push(c)}
+    done.push(`${np} × ${mcd(inS[0]).name} in the staging area (one per player).`)}
+  // 2. "each player adds/searches ... a different location/enemy": the file has one of each option; keep one per player
+  {const sm=st.match(/each (other )?player (?:searches|adds|chooses|reveals)[^.]*?(?:1|a|one) (?:different )?(?:[a-z-]+ )?(location|enemy|enemies|locations)/i);
+   if(sm&&!/per player/i.test(sm[0])){const ty=/loc/i.test(sm[2])?'Location':'Enemy',want=sm[1]?np-1:np;
+     const extra=M.z.staging.filter(c=>!named(c)&&new RegExp(ty,'i').test(mcd(c).type));
+     if(extra.length<want){const have=new Set(extra.map(c=>N(mcd(c).name))),pool=shuffle(M.z.edeck.filter(c=>new RegExp(ty,'i').test(mcd(c).type)&&!named(c)));let n=0;
+       for(const c of pool){if(extra.length>=want)break;const k=N(mcd(c).name);if(have.has(k))continue;have.add(k);M.z.edeck=M.z.edeck.filter(x=>x!==c);M.z.staging.push(c);extra.push(c);n++}
+       if(n)done.push(`${n} different ${ty==='Location'?'location':'enem'}${n===1?(ty==='Location'?'':'y'):ty==='Location'?'s':'ies'} chosen at random from the encounter deck and added to the staging area (one per ${sm[1]?'other ':''}player).`)}
+     else if(extra.length>want){shuffle(extra);for(const c of extra.slice(want)){M.z.staging=M.z.staging.filter(x=>x!==c);M.z.edeck.push(c)}
+       done.push(`${want} random ${ty==='Location'?'location':'enem'}${want===1?(ty==='Location'?'':'y'):ty==='Location'?'s':'ies'} kept in the staging area (one per ${sm[1]?'other ':''}player), the others shuffled back.`)}}}
+  // 3. attachments: "attach X to a hero" (first player's first hero) or "attach X to Y"
+  for(const se of sentences){const sm=se.match(/attach(?:es)?\s+(?:the\s+)?(.+?)\s+to\s+(?:that location|(?:a|one of (?:his|their)|1)\s+heroe?s?|(?:the\s+)?([A-Z][^.,]*))/i);if(!sm)continue;
+    const c=find(sm[1].trim(),['staging','setAside','edeck']);if(!c)continue;let host=null;
+    if(/hero/i.test(sm[0])&&!sm[2])host=M.z.heroes[0];else if(/that location/i.test(sm[0]))host=M.z.staging.find(x=>x!==c&&/Location/.test(mcd(x).type)&&named(x));else if(sm[2])host=find(sm[2].trim(),['staging','active']);
+    if(host&&host!==c){['staging','setAside','edeck'].forEach(z=>M.z[z]=M.z[z].filter(x=>x!==c));host.att.push(c);done.push(`${mcd(c).name} attached to ${mcd(host).name}.`)}}
+  // 4. cards the players control: "the first player takes control of X", "put X into play (under the control of …)"
+  for(const se of sentences){let sm=se.match(/(?:takes? control of|put)\s+(?:the\s+)?(.+?)(?:,| as an ally| into play| objective side|\.|$)/i);
+    if(!sm||!/control|into play/i.test(se)||/engaged/i.test(se))continue;
+    for(const name of sm[1].split(/\s+and\s+|,\s*/)){const nmc=name.replace(/^(?:the|objective allies?|objective-allies?)\s+/i,'').replace(/\s+objective.*$/i,'').trim();const c=find(nmc);
+      if(c&&!/Location|Enemy|Treachery/.test(mcd(c).type)){['staging','setAside','edeck'].forEach(z=>M.z[z]=M.z[z].filter(x=>x!==c));c.o=1;M.z.play.push(c);done.push(`${mcd(c).name} put into play under the first player's control.`)}}}
+  // 5. enemies engaged with each player: "puts 1 copy of X into play engaged with him"
+  {const sm=st.match(/(?:puts?|search\w*[^.]*?for)\s+(?:1|a|one)\s+(?:copy of\s+)?(?:a\s+)?([^.]+?)\s+(?:enemy\s+)?(?:and puts it\s+)?into play engaged with/i);
+   if(sm){const k=N(sm[1]);let moved=0;for(let p=1;p<=np;p++){const pool=[...M.z.staging,...M.z.edeck].filter(x=>/Enemy/.test(mcd(x).type)&&!(named(x)&&N(mcd(x).name)!==k)&&(N(mcd(x).name)===k||N(mcd(x).traits||'').includes(k.replace(/enemy$/,''))));const c=pool[0];if(!c)break;
+       take(c);M.z[PZ('engaged',p)].push(c);moved++}
+     if(moved)done.push(`${moved===1?'An enemy':moved+' enemies'} put into play engaged with ${np===1?'you':'each player'}.`)}}
+  shuffle(M.z.edeck);
+  // 6. reveal 1 encounter card per player (or X = players minus 1)
+  {let n=0;if(/reveals? (?:1|one|the top)\s+(?:card|encounter card)[^.]*?(?:per player|for each player)|each player reveals (?:1|an|one)\s+(?:encounter )?card|reveal 1 card from the encounter deck per player|reveal 1 encounter card per player/i.test(st))n=np;
+   else if(/reveal X encounter cards? where X (?:equals|is) the number of players(?: in the game)? minus 1/i.test(st))n=np-1;
+   for(let i=0;i<n&&M.z.edeck.length;i++){const c=M.z.edeck.shift();M.z.staging.push(c)}
+   if(n)done.push(`${n} encounter card${n>1?'s':''} revealed and added to the staging area (when revealed effects are not resolved: do them by hand).`)}
+  // 7. "discard cards from the top until X locations/enemies are discarded … add them to the staging area"
+  {const sm=st.match(/discard(?:s)? cards from the top[^.]*?until (?:X|he discards (?:a|1)) (locations?|enemies|enemy)[^.]*\.([^.]*\.)?/i);
+   if(sm&&/staging area/i.test(sm[0]+(sm[2]||''))){const ty=/loc/i.test(sm[1])?'Location':'Enemy',want=/he discards/i.test(sm[0])?np:np;let got=0;
+     while(got<want&&M.z.edeck.length){const c=M.z.edeck.shift();if(new RegExp(ty).test(mcd(c).type)){M.z.staging.push(c);got++}else M.z.ediscard.push(c)}
+     if(got)done.push(`Encounter cards discarded until ${got} ${ty==='Location'?'location':'enem'}${got>1?(ty==='Location'?'s were':'ies were').replace(/^ies/,'ies'):(ty==='Location'?' was':'y was')} found and added to the staging area.`)}}
+  return done}
 function mNew(sc,decks,camp){
   if(!Array.isArray(decks))decks=[decks];
   UID=1;
@@ -46,7 +112,9 @@ function mNew(sc,decks,camp){
     if(camp.penalty){M.threat+=camp.penalty;if(M.np===2)M.threat2+=camp.penalty}
     for(const id of camp.earned){const c=mk2(id);if(mdef(id).back==='player')c.o=1;M.z.setAside.push(c)}
     mLog(`Campaign: ${camp.name}. Threat penalty +${camp.penalty||0}.${camp.earned.length?' Your boons and burdens are in Set aside: put them where their text says.':''}${camp.fallen.length?' Fallen heroes: '+camp.fallen.join(', ')+'.':''}`)}
-  mLog(`${sc.name}${sc.diff!=='Normal'?' ('+sc.diff+')':''} with ${M.deckName}. Starting threat ${M.threat}${M.np>1?' / '+M.threat2:''}. Do the quest card's setup by hand.`);
+  const done=(()=>{try{return mAutoSetup()}catch(e){console.warn(e);return[]}})();
+  mLog(`${sc.name}${sc.diff!=='Normal'?' ('+sc.diff+')':''} with ${M.deckName}. Starting threat ${M.threat}${M.np>1?' / '+M.threat2:''}.`);
+  mLog(done.length?`Setup done for you: ${done.join(' ')} Read the quest card for anything else it asks.`:`Read the quest card and do anything else its setup asks.`);
   return M}
 const thrOf=p=>p===2?M.threat2:M.threat;
 function setThr(p,v){v=Math.max(0,v);if(p===2)M.threat2=v;else M.threat=v}
@@ -375,3 +443,5 @@ document.addEventListener('pointermove',e=>{if(!DG.uid)return;
 document.addEventListener('pointerup',e=>{if(!DG.uid)return;dgEnd({x:e.clientX,y:e.clientY})});
 document.addEventListener('pointercancel',()=>{if(DG.uid)dgEnd(null)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&DG.on)dgEnd(null)});
+// hook used only by the automatic tests (?test in the address)
+if(/[?&]test\b/.test(location.search))window.__mk={mNew:(...a)=>mNew(...a),get MC(){return MC},get M(){return M},get SC(){return SC},needCards:()=>needCards()};
