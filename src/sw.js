@@ -11,6 +11,9 @@ self.addEventListener('fetch',e=>{
   if(req.mode==='navigate'||(u.origin===location.origin&&/\/(index\.html)?$/.test(u.pathname))){
     e.respondWith(timeout(fetch(req,{cache:'no-store'}),4000).then(r=>{const cp=r.clone();caches.open(APP).then(c=>c.put('index.html',cp));return r})
       .catch(()=>caches.match('index.html')));return}
+  // deck database: always the newest copy when online, the saved one when offline
+  if(u.origin===location.origin&&u.pathname.includes('/data/decklists/')){
+    e.respondWith(fetch(req,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(APP).then(c=>c.put(req,cp))}return r}).catch(()=>caches.match(req,{ignoreSearch:true})));return}
   // card data and icons: saved copy first, refreshed in the background
   if(u.origin===location.origin){
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>{const net=fetch(req).then(r=>{if(r.ok){const cp=r.clone();caches.open(APP).then(c=>c.put(req,cp))}return r}).catch(()=>hit);return hit||net}));return}

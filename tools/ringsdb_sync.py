@@ -67,7 +67,7 @@ def main():
     def desc(y):
         if y not in descs: descs[y] = load(os.path.join(OUT, 'desc', f'{y}.json'), {})
         return descs[y]
-    last = datetime.date.today() - datetime.timedelta(days=1)
+    last = datetime.date.today()  # today too: it is read again on the next run, so decks published later today are not missed
     years, added = {}, 0
 
     def year(y):
@@ -115,6 +115,7 @@ def main():
         return {'updated': stamp, 'total': total, 'heroes': allh, 'cards': allc, 'coreq': [coreq.get(c, 0) for c in allc], 'decks': rows}
     save(os.path.join(OUT, 'index.json'), make(alld))
     save(os.path.join(OUT, 'recent.json'), make(alld[:48]))
+    day = min(day, datetime.date.today())  # start the next run from today again
     save(os.path.join(OUT, 'state.json'), {'next': day.isoformat(), 'total': total, 'v': 2})
     print(f'added/updated {added} decklists, archive now {total}, next day {day}, cards without a match {unknown}')
 

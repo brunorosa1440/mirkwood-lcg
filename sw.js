@@ -1,5 +1,5 @@
 // Offline support: keeps the game, the card data and every card image you have seen.
-const VER='2026.12.07-0955',APP='mk-app-'+VER,IMG='mk-img-v1',FONT='mk-font-v1';
+const VER='2026.12.11-1936',APP='mk-app-'+VER,IMG='mk-img-v1',FONT='mk-font-v1';
 const CORE=['./','index.html','data/scenarios.json','data/cards.json','data/campaigns.json','manifest.webmanifest','icons/icon-192.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('mk-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -11,6 +11,9 @@ self.addEventListener('fetch',e=>{
   if(req.mode==='navigate'||(u.origin===location.origin&&/\/(index\.html)?$/.test(u.pathname))){
     e.respondWith(timeout(fetch(req,{cache:'no-store'}),4000).then(r=>{const cp=r.clone();caches.open(APP).then(c=>c.put('index.html',cp));return r})
       .catch(()=>caches.match('index.html')));return}
+  // deck database: always the newest copy when online, the saved one when offline
+  if(u.origin===location.origin&&u.pathname.includes('/data/decklists/')){
+    e.respondWith(fetch(req,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(APP).then(c=>c.put(req,cp))}return r}).catch(()=>caches.match(req,{ignoreSearch:true})));return}
   // card data and icons: saved copy first, refreshed in the background
   if(u.origin===location.origin){
     e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>{const net=fetch(req).then(r=>{if(r.ok){const cp=r.clone();caches.open(APP).then(c=>c.put(req,cp))}return r}).catch(()=>hit);return hit||net}));return}
