@@ -300,13 +300,14 @@ function zTextD(d){return `<b class="zn">${esc(d.name)}</b><i>${esc(d.type)}${d.
 const PIC={search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
   shuf:'<path d="M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.8 0 3-1.3 4-3M14 9.5c1-1.4 2-2.5 3.5-2.5H21M18 4l3 3-3 3"/>',
   draw:'<rect x="6" y="8" width="11" height="13" rx="2"/><path d="M12 2v8M9 5l3-3 3 3"/>',disc:'<rect x="6" y="3" width="11" height="13" rx="2"/><path d="M12 13v8M9 18l3 3 3-3"/>',
-  shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',mull:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'};
+  shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',mull:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',prev:'<path d="M19 12H5M11 6l-6 6 6 6"/>'};
 const pic=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]}</svg>`;
 const PILE_HIDDEN=['deck','deck2','edeck','edeck2','questDeck'];
 function mPileMenu(){const m=ui.mpm;if(!m||!M.z[m.k])return'';const kb=base(m.k);
   const it=({deck:[['m-draw','draw','Draw 1'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top'],...(M.round<1?[['m-mull','mull','Mulligan']]:[])],
     edeck:[['m-rev','eye','Reveal'],['m-shadows','shd','Deal shadows'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top']],
     edeck2:[['m-rev','eye','Reveal'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle']],questDeck:[['m-msearch','search','Search']]})[kb]||[['m-msearch','search','Search']];
+  if(m.sub)it.splice(0,it.length,['m-look0','search','Look at all'],['m-look5','search','Look at top 5'],['m-look10','search','Look at top 10'],['m-lookb','prev','Back']);
   const w=164,h=it.length*40+12,[l,t,r]=m.r,x=r+8+w<innerWidth?r+8:Math.max(8,l-8-w),y=Math.max(8,Math.min(t,innerHeight-h-8));
   return `<div class="pmenu" style="left:${x}px;top:${y}px;width:${w}px">${it.map(([i,ic,tx])=>`<button id="${i}">${pic(ic)}<span>${tx}</span></button>`).join('')}</div>`}
 function mPileBox(){
@@ -315,9 +316,11 @@ function mPileBox(){
     edeck:[['m-rev','Reveal top card'],['m-shadows','Deal shadows to engaged'],['m-shuf','Shuffle'],['m-disctop','Discard top']],
     edeck2:[['m-rev','Reveal top card'],['m-shuf','Shuffle']],ediscard:[['m-reshuf','Shuffle into encounter deck']],discard:[['m-reshuf','Shuffle into deck']]})[base(k)]||[];
   const hidden=['deck','deck2','edeck','edeck2','questDeck'].includes(k);
-  return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(MZ[k])} · ${l.length}</h3><button class="ib" id="m-px" aria-label="Close">✕</button></div>
+  const n=ui.msearch&&ui.mlook?Math.min(ui.mlook,l.length):0,shown=hidden&&n?l.slice(0,n):l;
+  return `<div class="modal"><div class="box"><div class="ph2"><h3>${esc(MZ[k])} · ${l.length}${n?` <small class="muted">· top ${n}</small>`:''}</h3><button class="ib" id="m-px" aria-label="Close">✕</button></div>
+   ${hidden&&ui.msearch?`<div class="acts"><button class="gold sm" id="m-pxs">Close and shuffle</button><button class="ghost sm" id="m-px2">Close${n?' (keep the order)':''}</button></div>`:''}
    <div class="acts">${acts.map(([i,t])=>`<button class="${i==='m-draw'||i==='m-rev'?'gold':'ghost'} sm" id="${i}">${t}</button>`).join('')}${hidden?`<button class="ghost sm" id="m-search">${ui.msearch?'Hide cards':'Search (look at all cards)'}</button>`:''}</div>
-   ${!hidden||ui.msearch?`<div class="row wrap picks">${(hidden?l:[...l].reverse()).map(c=>`<div class="pk">${(()=>{const d=mcd(c);return `<div class="slot"><div class="card" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div></div>`})()}</div>`).join('')||'<p class="muted">Empty.</p>'}</div>`:'<p class="muted">Cards stay hidden until you search.</p>'}</div></div>`}
+   ${!hidden||ui.msearch?`<div class="row wrap picks">${(hidden?shown:[...l].reverse()).map(c=>`<div class="pk">${(()=>{const d=mcd(c);return `<div class="slot"><div class="card" data-uid="${c.uid}">${face(d)}${imgTag(d)}</div></div>`})()}</div>`).join('')||'<p class="muted">Empty.</p>'}</div>`:'<p class="muted">Cards stay hidden until you search.</p>'}</div></div>`}
 
 // ---------- opening hand ----------
 function mMullBox(){
@@ -347,14 +350,18 @@ function openCamp(){const c=campList().find(x=>x.id==M.camp.id)||{fallen:[],earn
 function mClick(e,t){
   const id=t.id;
   if(ui.mpm){const m=ui.mpm;
-    if(id==='m-msearch'){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;H.render();return true}
+    if(id==='m-msearch'&&['deck','deck2','edeck','edeck2'].includes(m.k)){m.sub=true;H.render();return true}
+    if(id==='m-lookb'){m.sub=false;H.render();return true}
+    if(/^m-look\d+$/.test(id)){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;ui.mlook=+id.slice(6)||0;mLog(`Looked at ${ui.mlook?'the top '+ui.mlook+' cards':'all the cards'} of ${MZ[m.k].toLowerCase()}.`);H.render();return true}
+    if(id==='m-msearch'){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;ui.mlook=0;H.render();return true}
 }
   {const pl=t.closest('[data-mpile]');if(pl&&!t.closest('.modal')){const k=pl.dataset.mpile;
     if(PILE_HIDDEN.includes(k)){const r=pl.getBoundingClientRect();ui.mpm={k,r:[r.left,r.top,r.right,r.bottom]};H.render();return true}
     ui.mpileView=k;ui.msearch=false;H.render();return true}}
-  if(id==='m-px'){ui.mpileView=null;H.render();return true}
+  if(id==='m-px'||id==='m-px2'){ui.mpileView=null;ui.mlook=0;H.render();return true}
+  if(id==='m-pxs'){const k=ui.mpileView;ui.mpileView=null;ui.mlook=0;mAct(()=>{shuffle(M.z[k]);mLog(`${MZ[k]} shuffled.`)});return true}
   if(id==='m-zx'||id==='m-zx2'||(id==='zbg'&&e.target===t)){ui.mzoom=null;ui.mfull=false;H.render();return true}
-  if(id==='m-search'){ui.msearch=!ui.msearch;H.render();return true}
+  if(id==='m-search'){ui.msearch=!ui.msearch;ui.mlook=0;H.render();return true}
   if(id==='m-undo'){mUndo();return true}
   if(id==='m-camp'){openCamp();H.render();return true}
   if(ui.mcamp){const r=ui.mcamp,keep=()=>{const sc=document.getElementById('cscore'),nt=document.getElementById('cnotes');if(sc)r.score=+sc.value||0;if(nt)r.notes=nt.value};keep();
