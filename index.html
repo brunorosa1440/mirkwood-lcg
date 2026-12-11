@@ -161,7 +161,8 @@ button.sc:hover{border-color:var(--gold)}
 .kwbox input[type=search]{font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid #4a4034;background:#0f0d0b;color:var(--ink)}
 .kwbox .chk{font-size:13px;color:var(--mut)}.kwl{overflow:auto;min-height:0;flex:1}
 .kwl details{border-bottom:1px solid #2e2822}.kwl summary{padding:9px 2px;font:600 14.5px Figtree,system-ui,sans-serif;cursor:pointer;list-style:none}.kwl summary::-webkit-details-marker{display:none}
-.kwl details[open] summary{color:var(--gold)}.kwl p{margin:0 2px 10px;font-size:14px;line-height:1.45;color:#d9cdb8}
+.kwl details[open] summary{color:var(--gold)}.kwtags{font-size:12px!important;color:var(--mut)!important}
+.kwl p{margin:0 2px 10px;font-size:14px;line-height:1.45;color:#d9cdb8}
 #dragghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;margin:0;box-shadow:0 16px 36px #000c;border-color:var(--gold);transition:none;opacity:.96}
 #dragghost .bd,#dragghost .attb{display:none}
 .dragsrc{opacity:.35}html.dragging,html.dragging *{cursor:grabbing!important}
@@ -854,7 +855,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','library','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.11-2016</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.11-2159</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -1217,7 +1218,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.11-2016';
+{const VER='2026.12.11-2159';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1509,7 +1510,7 @@ function mboard(){
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
     <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
-    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button>
+    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button><button class="ib kwb ${ui.faq?'on':''}" id="faq-open" aria-label="FAQ"><span aria-hidden="true">?</span><span class="kwt">FAQ</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
@@ -1518,7 +1519,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
@@ -2079,10 +2080,23 @@ function mKwBox(){const k=ui.kw;if(!k)return'';const inGame=k.only?kwInGame():nu
    ${k.min?'':`<input id="kw-q" type="search" placeholder="Search the keywords…" value="${esc(k.q||'')}" autocomplete="off"><label class="chk"><input type="checkbox" id="kw-only" ${k.only?'checked':''}> Only this game's keywords</label>
    <div class="kwl">${list.length?list.map(([n,d])=>`<details ${k.open===n?'open':''} data-kw="${esc(n)}"><summary>${esc(n)}</summary><p>${esc(d)}</p></details>`).join(''):`<p class="muted">${inGame?'None of these keywords are on the cards of this game. Untick the box to see them all.':'Nothing found.'}</p>`}</div>`}</div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('#kw-open,#kw-x,#kw-min');if(!t)return;
-  if(t.id==='kw-open'){ui.kw=ui.kw?null:{q:'',only:true};ui.more=false}else if(t.id==='kw-x')ui.kw=null;else ui.kw.min=!ui.kw.min;H.render()});
+  if(t.id==='kw-open'){ui.kw=ui.kw?null:{q:'',only:true};if(ui.kw)ui.faq=null;ui.more=false}else if(t.id==='kw-x')ui.kw=null;else ui.kw.min=!ui.kw.min;H.render()});
 document.addEventListener('input',e=>{if(e.target.id!=='kw-q'||!ui.kw)return;ui.kw.q=e.target.value;H.render();const b=document.getElementById('kw-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
 document.addEventListener('change',e=>{if(e.target.id==='kw-only'&&ui.kw){ui.kw.only=e.target.checked;H.render()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.kw&&ui.kw){if(d.open)ui.kw.open=d.dataset.kw;else if(ui.kw.open===d.dataset.kw)ui.kw.open=null}},true);
+// ===== FAQ: questions and answers about cards, phases and rules (filled in over time) =====
+// Each entry: {q:'question or title', a:'answer', tags:['card names, phases… used by the search']}
+const FAQ=[
+];
+function mFaqBox(){const k=ui.faq;if(!k)return'';const q=norm(k.q||'');
+  const list=FAQ.filter(f=>!q||norm(f.q+' '+f.a+' '+(f.tags||[]).join(' ')).includes(q));
+  return `<div class="kwbox ${k.min?'min':''}" role="dialog" aria-label="FAQ"><div class="kwh"><b>FAQ</b><button class="ib" id="faq-min" aria-label="${k.min?'Expand':'Minimise'}">${k.min?'▢':'–'}</button><button class="ib" id="faq-x" aria-label="Close">✕</button></div>
+   ${k.min?'':`<input id="faq-q" type="search" placeholder="Search by card, phase or rule…" value="${esc(k.q||'')}" autocomplete="off">
+   <div class="kwl">${list.length?list.map((f,i)=>`<details ${k.open===f.q?'open':''} data-faq="${esc(f.q)}"><summary>${esc(f.q)}</summary><p>${esc(f.a).replace(/\n/g,'<br>')}</p>${f.tags&&f.tags.length?`<p class="kwtags">${f.tags.map(esc).join(' · ')}</p>`:''}</details>`).join(''):`<p class="muted">${FAQ.length?'Nothing found.':'No questions yet. They will be added here over time.'}</p>`}</div>`}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('#faq-open,#faq-x,#faq-min');if(!t)return;
+  if(t.id==='faq-open'){ui.faq=ui.faq?null:{q:''};if(ui.faq)ui.kw=null;ui.more=false}else if(t.id==='faq-x')ui.faq=null;else ui.faq.min=!ui.faq.min;H.render()});
+document.addEventListener('input',e=>{if(e.target.id!=='faq-q'||!ui.faq)return;ui.faq.q=e.target.value;H.render();const b=document.getElementById('faq-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.faq&&ui.faq){if(d.open)ui.faq.open=d.dataset.faq;else if(ui.faq.open===d.dataset.faq)ui.faq.open=null}},true);
 
 H.render();
 }

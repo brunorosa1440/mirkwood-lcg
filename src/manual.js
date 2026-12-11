@@ -226,7 +226,7 @@ function mboard(){
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
     <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
-    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button>
+    <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button><button class="ib kwb ${ui.faq?'on':''}" id="faq-open" aria-label="FAQ"><span aria-hidden="true">?</span><span class="kwt">FAQ</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
     <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
@@ -235,7 +235,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}

@@ -68,7 +68,20 @@ function mKwBox(){const k=ui.kw;if(!k)return'';const inGame=k.only?kwInGame():nu
    ${k.min?'':`<input id="kw-q" type="search" placeholder="Search the keywords…" value="${esc(k.q||'')}" autocomplete="off"><label class="chk"><input type="checkbox" id="kw-only" ${k.only?'checked':''}> Only this game's keywords</label>
    <div class="kwl">${list.length?list.map(([n,d])=>`<details ${k.open===n?'open':''} data-kw="${esc(n)}"><summary>${esc(n)}</summary><p>${esc(d)}</p></details>`).join(''):`<p class="muted">${inGame?'None of these keywords are on the cards of this game. Untick the box to see them all.':'Nothing found.'}</p>`}</div>`}</div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('#kw-open,#kw-x,#kw-min');if(!t)return;
-  if(t.id==='kw-open'){ui.kw=ui.kw?null:{q:'',only:true};ui.more=false}else if(t.id==='kw-x')ui.kw=null;else ui.kw.min=!ui.kw.min;H.render()});
+  if(t.id==='kw-open'){ui.kw=ui.kw?null:{q:'',only:true};if(ui.kw)ui.faq=null;ui.more=false}else if(t.id==='kw-x')ui.kw=null;else ui.kw.min=!ui.kw.min;H.render()});
 document.addEventListener('input',e=>{if(e.target.id!=='kw-q'||!ui.kw)return;ui.kw.q=e.target.value;H.render();const b=document.getElementById('kw-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
 document.addEventListener('change',e=>{if(e.target.id==='kw-only'&&ui.kw){ui.kw.only=e.target.checked;H.render()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.kw&&ui.kw){if(d.open)ui.kw.open=d.dataset.kw;else if(ui.kw.open===d.dataset.kw)ui.kw.open=null}},true);
+// ===== FAQ: questions and answers about cards, phases and rules (filled in over time) =====
+// Each entry: {q:'question or title', a:'answer', tags:['card names, phases… used by the search']}
+const FAQ=[
+];
+function mFaqBox(){const k=ui.faq;if(!k)return'';const q=norm(k.q||'');
+  const list=FAQ.filter(f=>!q||norm(f.q+' '+f.a+' '+(f.tags||[]).join(' ')).includes(q));
+  return `<div class="kwbox ${k.min?'min':''}" role="dialog" aria-label="FAQ"><div class="kwh"><b>FAQ</b><button class="ib" id="faq-min" aria-label="${k.min?'Expand':'Minimise'}">${k.min?'▢':'–'}</button><button class="ib" id="faq-x" aria-label="Close">✕</button></div>
+   ${k.min?'':`<input id="faq-q" type="search" placeholder="Search by card, phase or rule…" value="${esc(k.q||'')}" autocomplete="off">
+   <div class="kwl">${list.length?list.map((f,i)=>`<details ${k.open===f.q?'open':''} data-faq="${esc(f.q)}"><summary>${esc(f.q)}</summary><p>${esc(f.a).replace(/\n/g,'<br>')}</p>${f.tags&&f.tags.length?`<p class="kwtags">${f.tags.map(esc).join(' · ')}</p>`:''}</details>`).join(''):`<p class="muted">${FAQ.length?'Nothing found.':'No questions yet. They will be added here over time.'}</p>`}</div>`}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('#faq-open,#faq-x,#faq-min');if(!t)return;
+  if(t.id==='faq-open'){ui.faq=ui.faq?null:{q:''};if(ui.faq)ui.kw=null;ui.more=false}else if(t.id==='faq-x')ui.faq=null;else ui.faq.min=!ui.faq.min;H.render()});
+document.addEventListener('input',e=>{if(e.target.id!=='faq-q'||!ui.faq)return;ui.faq.q=e.target.value;H.render();const b=document.getElementById('faq-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.faq&&ui.faq){if(d.open)ui.faq.open=d.dataset.faq;else if(ui.faq.open===d.dataset.faq)ui.faq.open=null}},true);
