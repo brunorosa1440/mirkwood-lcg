@@ -442,7 +442,10 @@ document.addEventListener('click',e=>{
 });
 // hover preview (only on screens with a mouse)
 const hov=document.createElement('div');hov.id='hov';document.body.appendChild(hov);
-const fine=matchMedia('(hover:hover) and (pointer:fine)');
+const fineMQ=matchMedia('(hover:hover) and (pointer:fine)');
+// the card preview follows the pointer actually being used: a mouse or trackpad on an iPad counts, a finger does not
+let lastPtr='';['pointerdown','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{lastPtr=e.pointerType},true));
+const fine={get matches(){return lastPtr?lastPtr==='mouse'||lastPtr==='pen'&&fineMQ.matches:fineMQ.matches}};
 function showHov(cd,left,k){if(hov.dataset.k!==k){hov.innerHTML=`<div class="card ${cd.type==='Quest'?'wide':''}">${face(cd)}${imgTag(cd)}</div>`;hov.dataset.k=k}
   hov.className='on '+(left?'l':'r')+(cd.type==='Quest'?' w':'')}
 // the card you clicked stays shown on the side while its menu is open
