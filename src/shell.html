@@ -175,6 +175,11 @@ button.sc:hover{border-color:var(--gold)}
 @keyframes randp{0%,100%{box-shadow:0 0 0 3px #e3b75f,0 0 18px 4px #e3b75fcc}50%{box-shadow:0 0 0 3px #e3b75f55,0 0 4px 0 #e3b75f33}}
 .slot.randpick>.card{animation:randp .9s ease-in-out infinite;border-radius:calc(var(--ch)*.05)}
 .randx{position:absolute;z-index:5;left:calc(var(--cw)/2);top:50%;transform:translate(-50%,-50%);font:800 calc(var(--ch)*.34)/1 Figtree,system-ui,sans-serif;color:#ff5a45;text-shadow:0 2px 10px #000,0 0 2px #000;pointer-events:none;font-style:normal}
+.box.stagebox{width:min(1100px,96vw);max-width:96vw}
+.stgrow{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.stg{flex:none;display:grid;gap:6px;justify-items:center;width:min(440px,78vw);padding:0;border:0;background:none;color:var(--ink);cursor:pointer;scroll-snap-align:start;font:600 15px Figtree,system-ui,sans-serif}
+.stg .card{position:relative;display:block;width:100%;height:auto;aspect-ratio:1.4;--ch:calc(min(440px,78vw)/1.4);--cw:min(440px,78vw);border-radius:14px;overflow:hidden;border:2px solid #6b5c47}
+.stg .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stg:hover .card,.stg:focus-visible .card{border-color:var(--gold)}
 #dragghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;margin:0;box-shadow:0 16px 36px #000c;border-color:var(--gold);transition:none;opacity:.96}
 #dragghost .bd,#dragghost .attb{display:none}
 .dragsrc{opacity:.35}html.dragging,html.dragging *{cursor:grabbing!important}

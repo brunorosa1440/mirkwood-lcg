@@ -164,9 +164,9 @@ function mPickStage(uid){const n=M.z.questDeck.find(c=>c.uid===uid);if(!n)return
   if(q){M.z.quest.shift();M.z.victory.push(mclean(q));(M.qhist=M.qhist||[]).push(q.uid)}
   M.z.questDeck=M.z.questDeck.filter(c=>c!==n);n.side=0;M.z.quest.unshift(n);mLog(`Stage chosen: ${mN(n)}.`)}
 function mStageBox(){if(!ui.mstage)return'';const l=M.z.questDeck,side=c=>{const f=MC[c.id]||[];return {...c,side:f.length>1?1:0}};
-  return `<div class="modal"><div class="box"><div class="ph2"><h3>Quest stages · ${l.length} left</h3><button class="ib" id="m-stx" aria-label="Close">✕</button></div>
+  return `<div class="modal"><div class="box stagebox"><div class="ph2"><h3>Quest stages · ${l.length} left</h3><button class="ib" id="m-stx" aria-label="Close">✕</button></div>
    <p class="muted">Tap a stage to bring it into play now. The current stage goes to the victory display.</p>
-   <div class="row wrap picks">${l.map(c=>{const d=mcd(side(c));return `<div class="pk"><div class="slot wide"><div class="card" data-mstage="${c.uid}">${face(d)}${imgTag(d)}</div></div><small>${esc(d.name)}</small></div>`}).join('')||'<p class="muted">No more stages.</p>'}</div></div></div>`}
+   <div class="stgrow">${l.map(c=>{const d=mcd(side(c));return `<button class="stg" data-mstage="${c.uid}" aria-label="Bring ${esc(d.name)} into play"><span class="card wide">${face(d)}${imgTag(d)}</span><small>${esc(d.name)}</small></button>`}).join('')||'<p class="muted">No more stages.</p>'}</div></div></div>`}
 function mPrevStage(){
   const h=M.qhist||[];let uid=h.pop();let p=uid&&M.z.victory.find(c=>c.uid===uid);
   if(!p)p=[...M.z.victory].reverse().find(c=>mcd(c).type==='Quest');
