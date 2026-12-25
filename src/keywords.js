@@ -75,6 +75,8 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 // ===== FAQ: questions and answers about cards, phases and rules (filled in over time) =====
 // Each entry: {q:'question or title', a:'answer', tags:['card names, phases… used by the search']}
 const FAQ=[
+ {q:'Adding a card to the staging area: does "When Revealed" trigger?',a:'No. Searching for a card and adding it to the staging area does not activate its When Revealed effect.\nExample: adding Ungoliant\'s Spawn to the staging area does not trigger its When Revealed effect.\nA card only counts as "revealed" if the effect putting it into play actually uses a form of the word "reveal". When a quest or card effect tells you to search for a Spider and add it to the staging area, the card is simply added: its When Revealed effect is not resolved.',
+  tags:['When Revealed','reveal','staging area','search','setup','Ungoliant\'s Spawn','Spider','encounter deck']},
  {q:'Entangling Nets',a:'• Engagement still happens: once attached, the enemy still engages during the encounter phase (engagement checks) or through engagement effects, unless another card effect prevents it.\n• Stays attached in combat: the net remains on the enemy after it engages, giving it -2 Attack and -2 Defense during combat.',
   tags:['Entangling Nets','card','attachment','engagement','engagement checks','encounter phase','combat','enemy']},
 ];
