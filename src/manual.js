@@ -190,10 +190,10 @@ function mcardEl(c,o={}){
   if(c.att.length)b.push(`<em class="bd attb" title="${esc(c.att.map(mN).join(', '))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 0 0 2.8 2.8l7.8-7.8a4 4 0 0 0-5.7-5.7L5.8 11.4a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${c.att.length}</em>`);
   const mods=[c.ma&&`${c.ma>0?'+':''}${c.ma} ATK`,c.md&&`${c.md>0?'+':''}${c.md} DEF`,c.mh&&`${c.mh>0?'+':''}${c.mh} HP`,wz!=='staging'&&c.mt&&`${c.mt>0?'+':''}${c.mt} threat`].filter(Boolean);
   if(mods.length)b.push(`<em class="bd note">${mods.join(' · ')}</em>`);
-  const att=c.att.map((a,i)=>`<div class="att" data-uid="${a.uid}" style="--i:${i+1}" title="${esc(mN(a))}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
+  const att=c.att.map((a,i)=>`<div class="att ${a.exh?'exh':''}" data-uid="${a.uid}" style="--i:${i+1}" title="${esc(mN(a))}${a.exh?' (exhausted)':''}">${face(mcd(a))}${imgTag(mcd(a))}</div>`).join('');
   const sh=c.shadow.map(s=>`<div class="shd" data-uid="${s.uid}">${s.down?backTag('encounter'):`<b>${esc(mN(s))}</b>${imgTag(mcd(s))}`}</div>`).join('');
   const cls=['card',d.type==='Quest'?'wide':'',c.exh?'exh':'',cand?'cand':'',pick&&pick.src===c.uid?'sel':''].join(' ');
-  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''} ${rb?'hr':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${rb}${sh}</div>`}
+  return `<div data-k="s${c.uid}" class="slot ${c.exh?'exh':''} ${d.type==='Quest'?'wide':''} ${rb?'hr':''} ${c.att.some(a=>a.exh)?'atx':''}" style="--n:${c.att.length}">${att}<div class="${cls}" data-uid="${c.uid}">${face(d)}${imgTag(d)}${b.join('')}</div>${rb}${sh}</div>`}
 function mpile(k,label,face='down'){const l=M.z[k];const top=l[l.length-1],first=l[0];
   const inner=!l.length?'<div class="empty"></div>':face==='up'?mcardEl(top,{zone:k}):backTag(base(k)==='deck'?'player':'encounter');
   return `<div class="pile" data-mpile="${k}" data-zone="${k}">${inner}<em class="bd cnt">${l.length}</em></div>`}
