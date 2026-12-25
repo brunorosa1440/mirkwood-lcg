@@ -171,7 +171,9 @@ function mResourcePhase(){for(let p=1;p<=(M.np||1);p++){const hs=M.z[PZ('heroes'
     const dk=M.z[PZ('deck',p)],c=dk.shift();if(c){c.down=false;M.z[PZ('hand',p)].push(c)}
     mLog(`${M.np>1?'P'+p+': ':''}Resource phase: +1 resource on ${hs.length} hero${hs.length===1?'':'es'}${c?', drew 1 card':', no cards left to draw'}.`)}}
 function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round=Math.max(1,M.round||1);mResourcePhase();return}
-  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i];if(d>0&&M.phase==='Resource')mResourcePhase()}
+  i+=d;if(i>=MPH.length){i=0;M.round++;if(pl2()){M.first=3-M.first;mLog(`P${M.first} is now the first player.`)}}if(i<0){i=MPH.length-1;M.round=Math.max(1,M.round-1)}M.phase=MPH[i];if(d>0&&M.phase==='Resource')mResourcePhase();if(d>0&&M.phase==='Refresh')mRefreshPhase()}
+// refresh phase: ready every card and raise each player's threat by 1
+function mRefreshPhase(){for(const c of mAll()){c.exh=false;c.com=false}M.threat++;if(pl2())M.threat2++;mLog(`Refresh phase: all cards ready. Threat +1${pl2()?' for each player':''} (now ${M.threat}${pl2()?' / '+M.threat2:''}).`)}
 
 // ---------- rendering ----------
 function mcardEl(c,o={}){
@@ -207,7 +209,7 @@ function mboard(){
   const pc=pl2()?' p'+ap:'',PK=PZ('play',ap),HEK=PZ('heroes',ap),EK=PZ('engaged',ap);
   const play=zone(PK,'z-play grow'+pc,'Play area'+tagP(ap),list(PK));
   const ph=M.phase;
-  const quick=ph==='Resource'?`<button class="ghost" id="m-collect" title="Each hero gains 1 resource and you draw 1 card">Collect</button>`:ph==='Refresh'?`<button class="ghost" id="m-refresh" title="Ready every card and raise your threat by 1">Ready all</button>`:ph==='Combat'&&bothZ('engaged').length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...bothZ('heroes'),...bothZ('play')].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
+  const quick=ph==='Combat'&&bothZ('engaged').length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...bothZ('heroes'),...bothZ('play')].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
   const prompt=pick?`<span class="wt pickt">Tap the card to attach ${esc(mN(mFind(pick.src)))} to</span><button class="ghost" id="m-pickx">Cancel</button>`:`<span class="wt"></span>${quick}`;
   return `<div class="board" data-manual>
    <div class="brow r1">
