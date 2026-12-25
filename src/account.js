@@ -2,7 +2,7 @@
 // Decks, campaigns and the game in progress are kept under users/<uid>/d/mk_* in the
 // asoiafsim Realtime Database, so they follow you to every device. Uses the Firebase REST API.
 const FB={key:'AIzaSyD-70C0eHiS7-Gdk5qny6sySLChki74sQc',db:'https://asoiafsim-default-rtdb.europe-west1.firebasedatabase.app',dom:'@asoiafsim.app'};
-const SYNC={'mk_decks':'mk.decks','mk_camps':'mk.camps','mk_msave':'mk.msave'};
+const SYNC={'mk_decks':'mk.decks','mk_camps':'mk.camps','mk_msave':'mk.msave','mk_hist':'mk.hist'};
 const ACC={st:'',msg:'',busy:false};
 const accGet=()=>{try{return JSON.parse(localStorage.getItem('mk.acc')||'null')}catch(e){return null}};
 const accPut=a=>{try{a?localStorage.setItem('mk.acc',JSON.stringify(a)):localStorage.removeItem('mk.acc')}catch(e){}};
@@ -55,6 +55,7 @@ function mergeKey(k,loc,rem){
   try{const L=JSON.parse(loc),R=JSON.parse(rem);
     if(k==='mk_decks'){const seen=new Set(),out=[];for(const d of[...R,...L]){const s=JSON.stringify(d);if(!seen.has(s)){seen.add(s);out.push(d)}}return JSON.stringify(out)}
     if(k==='mk_camps'){const by=new Map();for(const c of[...R,...L]){const o=by.get(String(c.id));if(!o||(c.played||[]).length>(o.played||[]).length)by.set(String(c.id),c)}return JSON.stringify([...by.values()])}
+    if(k==='mk_hist'){const by=new Map();for(const h of[...R,...L])by.set(String(h.id),h);return JSON.stringify([...by.values()].sort((a,b)=>a.id-b.id))}
     if(k==='mk_msave')return (R.savedAt||0)>(L.savedAt||0)?rem:loc}catch(e){}
   return rem}
 async function accSync(first){

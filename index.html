@@ -292,6 +292,10 @@ html:has(.modal),html:has(.modal) body,html.lock,html.lock body{overflow:hidden}
 .ldesc{margin:18px 0;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:#15120f;max-width:820px}.ldesc summary{cursor:pointer;font-weight:700;color:var(--gold)}
 .md{line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.md h3,.md h4,.md h5,.md h6{margin:14px 0 6px;font-family:Figtree,sans-serif}.md p{margin:8px 0}.md ul,.md ol{margin:6px 0 6px 22px;padding:0}
 .md blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #6b5c47;color:var(--mut);font-style:italic}.md hr{border:0;border-top:1px solid var(--line);margin:12px 0}.md a{color:#7fb3e8}.md .clink{cursor:pointer;text-decoration:none;color:#7fb3e8}
+.scn .tags{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.rec{display:inline-flex;gap:8px;font-size:12.5px}.rec .w{color:#e3b75f;font-weight:600}.rec .l{color:#d98276;font-weight:600}
+.hist{margin:4px 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#15120f}.hist p{margin:0 0 6px}.hist ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.hist li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}.hist li>span{color:var(--mut)}.hist .link{padding:0;min-height:0;font-size:14px;margin:0;color:#7fb3e8;text-decoration:underline}
+.endch{justify-content:stretch}.endch button{flex:1;min-height:56px;font-size:17px}.danger{background:#7a2a22;color:#fff;border:1px solid #a2453a;border-radius:10px;padding:10px 16px;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer}
 .pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0}.pager span{color:var(--mut);padding:0 8px;white-space:nowrap}.pager button{min-width:44px}
 .libres h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ghost.sm{font-size:13px;padding:6px 10px;min-height:0}
 .btnl{display:inline-flex;align-items:center;text-decoration:none}
@@ -867,7 +871,7 @@ const find=uid=>(ui.mode==='manual'&&M&&mFind(uid))||allInst().find(c=>c.uid===+
 
 // ---------- pages ----------
 function route(){const h=location.hash.slice(1);return['play','decks','library','builder','campaigns','account','table'].includes(h)?h:'play'}
-function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.25-1457</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
+function nav(){const r=route();return `<header class="top"><b class="brand">Mirkwood<span>LCG</span><small class="ver" title="Version of the page you have loaded">v2026.12.25-1512</small></b><nav>${[['play','Play'],['decks','Decks'],['library','Deck database'],['builder','Deck builder'],['campaigns','Campaigns'],['account',(accGet()||{}).name?'☺ '+accGet().name:'Account']].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${l}</a>`).join('')}${(ui.mode==='manual'?M:G&&!G.over)?`<a href="#table" class="${r==='table'?'on':''} live">Table</a>`:''}</nav></header>`}
 function scenGroups(){
   if(!SC)return null;if(SC._g)return SC._g;const g=new Map();
   for(const v of SC.scenarios){if(!g.has(v.cycle))g.set(v.cycle,new Map());const m=g.get(v.cycle);if(!m.has(v.name))m.set(v.name,{});m.get(v.name)[v.diff]=v}
@@ -884,7 +888,7 @@ function pagePlay(){
   if(g)groups=[...g.entries()].map(([ed,m])=>{const l=[...m.keys()].filter(s=>!q||s.toLowerCase().includes(q)||ed.toLowerCase().includes(q));if(!l.length)return'';
     const open=ui.open[ed]||q,auto=l.includes(AUTO_SCEN);
     return `<section class="ed ${open?'open':''}" style="--ec:${EDCOL[ed]||'#2a2724'}"><button class="edh" data-ed="${esc(ed)}"><i class="dot ${auto?'on':''}"></i>${esc(ed)}<span class="chev">${open?'▲':'▼'}</span></button>
-      ${open?`<div class="scen">${l.map(s=>`<button class="sc" data-scen="${esc(s)}"><span class="scn">${esc(s)}${diffTag(s)}</span><small>${campSetFor(s)?'Campaign':''}</small></button>`).join('')}</div>`:''}</section>`}).join('');
+      ${open?`<div class="scen">${l.map(s=>`<button class="sc" data-scen="${esc(s)}"><span class="scn">${esc(s)}<span class="tags">${diffTag(s)}${histTag(s)}</span></span><small>${campSetFor(s)?'Campaign':''}</small></button>`).join('')}</div>`:''}</section>`}).join('');
   else if(SC===null)groups='<p class="muted">Loading scenarios…</p>';
   else groups='<p class="bad">Could not load the scenario list. Check your connection and reload.</p>';
   return `<main class="page"><h1>Play</h1><p class="lede">Pick a scenario and play it on a free table: you reveal, move, exhaust and place tokens yourself, with any scenario and any deck, alone or two-handed. Scenarios marked Campaign can also be played as a campaign.</p>
@@ -1029,9 +1033,9 @@ function setupBox(){
   const v=variants(s.scen)||{},canManual=!!SC,cset=campSetFor(s.scen);
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
     return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    ${diffRows(s.scen)}<div class="fields">${seg('Players','pl',[[1,'1',1],[2,'2',canManual],[3,'3',0],[4,'4',0]],s.pl||1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['yes','Yes',!!cset],['ex','Expert',0],['no','No',1]],s.cm||'no')}</div>
+    ${diffRows(s.scen)}${histBlock(s.scen)}<div class="fields">${seg('Players','pl',[[1,'1',1],[2,'2',canManual],[3,'3',0],[4,'4',0]],s.pl||1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['yes','Yes',!!cset],['ex','Expert',0],['no','No',1]],s.cm||'no')}</div>
     ${s.cm==='yes'&&cset?`<div class="fld cpick"><label>Campaign · ${esc(cset.name)}</label><div class="dpick">${campList().filter(c=>c.set===cset.id).map(c=>`<button class="dp ${s.cid==c.id?'on':''}" data-cid="${c.id}">${esc(c.name)}<small>${c.played.filter(x=>x.result==='won').length} of ${cset.scen.length} won · score ${campScore(c)}</small></button>`).join('')}<button class="dp ${!s.cid||s.cid==='new'?'on':''}" data-cid="new">New campaign<small>Starts a new campaign log</small></button></div></div>`:''}
-    <p class="muted">${s.cm==='yes'?'Campaign: the campaign card is added next to the quest, your threat penalty is applied, and the boons and burdens you have earned are put in Set aside. When the game ends, press Campaign in the bottom bar to record it.':'You run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
+    <p class="muted">${s.cm==='yes'?'Campaign: the campaign card is added next to the quest, your threat penalty is applied, and the boons and burdens you have earned are put in Set aside. When the game ends, press Campaign in the bottom bar to record it.':'You run the encounter side yourself; the quest card's setup is done for you where possible.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
   const my=deckList(),auto=s.rules==='auto',two=!auto&&s.pl===2,slot=two?s.slot||1:1,cur=slot===2?s.deck2:s.deck;
   const dname=v=>{if(!v)return'not chosen';const[k,x]=v.split(':');return k==='s'?STARTERS[x].name:k==='i'?(s.imps||[])[+x]?.name:deckList()[+x]?.name};
   return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${two?'Choose the decks':'Choose your deck'}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
@@ -1096,7 +1100,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():r==='account'?pageAccount():r==='library'?pageLibrary():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+histDeckBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(r==='table')requestAnimationFrame(()=>{fitTable();if(!document.querySelector('#app .modal')&&pinHov())hov.dataset.pin='1';else if(hov.dataset.pin){hov.dataset.pin='';hov.className=''}});else app.style.removeProperty('--ch');
@@ -1233,7 +1237,7 @@ window.addEventListener('hashchange',()=>{ui.more=false;if(location.hash!=='#dec
  let lastT=0;document.addEventListener('touchend',e=>{if(!onTable())return;const n=Date.now();if(n-lastT<300&&!e.target.closest('button,input,textarea'))e.preventDefault();lastT=n},{passive:false});}
 
 // tell the player when a newer version of the page has been published
-{const VER='2026.12.25-1457';
+{const VER='2026.12.25-1512';
  const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
    if(m&&m[1]!==VER&&!document.getElementById('newver')){const d=document.createElement('button');d.id='newver';d.textContent='A new version is ready — tap to update';d.onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(d)}}).catch(()=>{});
  if(location.protocol.startsWith('http')){setTimeout(check,3000);setInterval(check,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}}
@@ -1393,7 +1397,7 @@ function mAutoSetup(){const q=M.z.quest[0];if(!q)return[];
 function mNew(sc,decks,camp){
   if(!Array.isArray(decks))decks=[decks];
   UID=1;
-  M={mode:'manual',scen:{name:sc.name,diff:sc.diff,k:sc.k},deckName:decks.map(d=>d.name).join(' + '),np:decks.length,ap:1,first:1,threat:0,threat2:0,round:0,phase:'Setup',log:[],
+  M={mode:'manual',scen:{name:sc.name,diff:sc.diff,k:sc.k},deckName:decks.map(d=>d.name).join(' + '),decksUsed:decks.map(d=>({name:d.name,heroes:[...(d.heroes||[])],cards:(d.cards||[]).map(x=>[...x])})),np:decks.length,ap:1,first:1,threat:0,threat2:0,round:0,phase:'Setup',log:[],
      z:Object.fromEntries(Object.keys(MZ).map(k=>[k,[]]))};
   const put={QuestDeck:'questDeck',EncounterDeck:'edeck',EncounterDeck2:'edeck2',EncounterDeck3:'edeck2',StagingArea:'staging',ActiveLocation:'active',SetAside:'setAside',QuestDeck2:'setAside',Map:'setAside',Boons:'setAside'};
   for(const[g,list]of Object.entries(sc.g))for(const[id,q]of list)for(let i=0;i<q;i++){
@@ -1526,7 +1530,7 @@ function mboard(){
   </div>
   ${ui.log?`<aside class="log">${M.log.slice(-80).reverse().map(l=>`<p>${esc(l.m)}</p>`).join('')}</aside>`:''}
   <footer class="bar ${pick?'picking':''}">
-    <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
+    <button class="ib ${ui.more?'on':''}" id="tmore" aria-label="Menu and game log" aria-expanded="${!!ui.more}">${ui.log?'✕':'☰'}</button>${ui.more?`<div class="more"><button id="m-end">${M.ended?'Game ended: '+(M.ended==='win'?'victory':'defeat')+' (change)':'End game…'}</button><button id="tlog">${ui.log?'Hide game log':'Game log'}</button><a href="#play" id="tmenu">Back to menu</a></div>`:''}
     <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button><button class="ib kwb ${ui.faq?'on':''}" id="faq-open" aria-label="FAQ"><span aria-hidden="true">?</span><span class="kwt">FAQ</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
@@ -1537,7 +1541,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mEndBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
@@ -1782,7 +1786,7 @@ if(/[?&]test\b/.test(location.search))window.__mk={mNew:(...a)=>mNew(...a),get M
 // Decks, campaigns and the game in progress are kept under users/<uid>/d/mk_* in the
 // asoiafsim Realtime Database, so they follow you to every device. Uses the Firebase REST API.
 const FB={key:'AIzaSyD-70C0eHiS7-Gdk5qny6sySLChki74sQc',db:'https://asoiafsim-default-rtdb.europe-west1.firebasedatabase.app',dom:'@asoiafsim.app'};
-const SYNC={'mk_decks':'mk.decks','mk_camps':'mk.camps','mk_msave':'mk.msave'};
+const SYNC={'mk_decks':'mk.decks','mk_camps':'mk.camps','mk_msave':'mk.msave','mk_hist':'mk.hist'};
 const ACC={st:'',msg:'',busy:false};
 const accGet=()=>{try{return JSON.parse(localStorage.getItem('mk.acc')||'null')}catch(e){return null}};
 const accPut=a=>{try{a?localStorage.setItem('mk.acc',JSON.stringify(a)):localStorage.removeItem('mk.acc')}catch(e){}};
@@ -1835,6 +1839,7 @@ function mergeKey(k,loc,rem){
   try{const L=JSON.parse(loc),R=JSON.parse(rem);
     if(k==='mk_decks'){const seen=new Set(),out=[];for(const d of[...R,...L]){const s=JSON.stringify(d);if(!seen.has(s)){seen.add(s);out.push(d)}}return JSON.stringify(out)}
     if(k==='mk_camps'){const by=new Map();for(const c of[...R,...L]){const o=by.get(String(c.id));if(!o||(c.played||[]).length>(o.played||[]).length)by.set(String(c.id),c)}return JSON.stringify([...by.values()])}
+    if(k==='mk_hist'){const by=new Map();for(const h of[...R,...L])by.set(String(h.id),h);return JSON.stringify([...by.values()].sort((a,b)=>a.id-b.id))}
     if(k==='mk_msave')return (R.savedAt||0)>(L.savedAt||0)?rem:loc}catch(e){}
   return rem}
 async function accSync(first){
@@ -2119,6 +2124,52 @@ document.addEventListener('click',e=>{const t=e.target.closest('#faq-open,#faq-x
   if(t.id==='faq-open'){ui.faq=ui.faq?null:{q:''};if(ui.faq)ui.kw=null;ui.more=false}else if(t.id==='faq-x')ui.faq=null;else ui.faq.min=!ui.faq.min;H.render()});
 document.addEventListener('input',e=>{if(e.target.id!=='faq-q'||!ui.faq)return;ui.faq.q=e.target.value;H.render();const b=document.getElementById('faq-q');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.faq&&ui.faq){if(d.open)ui.faq.open=d.dataset.faq;else if(ui.faq.open===d.dataset.faq)ui.faq.open=null}},true);
+
+// ===== Game history: victories and defeats per scenario, with the decks used =====
+const histList=()=>{try{return JSON.parse(localStorage.getItem('mk.hist')||'[]')}catch(e){return[]}};
+const histSave=l=>{try{localStorage.setItem('mk.hist',JSON.stringify(l))}catch(e){}};
+const histFor=name=>histList().filter(h=>h.name===name);
+function histTag(name){const l=histFor(name);if(!l.length)return'';const w=l.filter(h=>h.res==='win').length,d=l.length-w;
+  return `<span class="rec" title="${w} victor${w===1?'y':'ies'}, ${d} defeat${d===1?'':'s'}">${w?`<b class="w">🏆 ${w}</b>`:''}${d?`<b class="l">✗ ${d}</b>`:''}</span>`}
+function histBlock(name){const l=histFor(name);if(!l.length)return'';const wins=l.filter(h=>h.res==='win'),d=l.length-wins.length;
+  const fmt=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  return `<div class="hist"><p><b>Your record:</b> ${wins.length} victor${wins.length===1?'y':'ies'} · ${d} defeat${d===1?'':'s'}</p>
+   ${wins.length?`<ul>${wins.slice().reverse().slice(0,6).map(h=>`<li><span>${fmt(h.date)} · ${esc(h.diff)}${h.round?' · round '+h.round:''}</span>${h.decks.map((dk,i)=>`<button class="link" data-histdeck="${h.id}:${i}">${esc(dk.name)}</button>`).join(' + ')}</li>`).join('')}</ul>`:''}</div>`}
+function histDeckBox(){const v=ui.histDeck;if(!v)return'';const d=v.deck,groups={};for(const[id,q]of d.cards){const x=mdef(id);(groups[x.type]=groups[x.type]||[]).push([x,q,id])}
+  return `<div class="modal" id="hdbg"><div class="box"><div class="ph2"><h3>${esc(d.name)}</h3><button class="ib" id="hdx" aria-label="Close">✕</button></div>
+   <p class="muted">Used to win ${esc(v.scen)} · ${deckSize(d)} cards · starting threat ${d.heroes.reduce((t,id)=>t+(mdef(id).cost||0),0)}</p>
+   <div class="btns" style="justify-content:flex-start"><button class="gold" id="hdadd" ${v.added?'disabled':''}>${v.added?'Added to your decks ✓':'Add to my decks'}</button></div>
+   ${heroStrip(d.heroes)}${['Ally','Attachment','Event','Player Side Quest'].filter(t=>groups[t]).map(t=>`<h4>${PLURAL[t]||t} <small>${groups[t].reduce((a,[,q])=>a+q,0)}</small></h4><div class="grid">${groups[t].map(([x,q,id])=>`<div class="tile" data-def="${id}"><div class="card">${face(x)}${imgTag(x)}</div><em class="bd cnt">×${q}</em></div>`).join('')}</div>`).join('')}</div></div>`}
+// ending a game
+function mEndBox(){const e=ui.mend;if(!e)return'';
+  if(e.step==='done')return `<div class="modal"><div class="box sm"><div class="ph2"><h3>${e.res==='win'?'Victory!':'Defeat'}</h3><button class="ib" id="me-x" aria-label="Close">✕</button></div>
+    <p>The game was saved as a ${e.res==='win'?'victory':'defeat'} for ${esc(M.scen.name)}${M.scen.diff!=='Normal'?' ('+esc(M.scen.diff)+')':''}. You can see it when you choose this scenario.</p>
+    <div class="btns">${M.camp?'<button class="ghost" id="me-camp">Record in the campaign</button>':''}<button class="ghost" id="me-x2">Stay at the table</button><button class="gold" id="me-menu">Back to menu</button></div></div></div>`;
+  if(e.step==='confirm')return `<div class="modal"><div class="box sm"><div class="ph2"><h3>End the game</h3><button class="ib" id="me-x" aria-label="Close">✕</button></div>
+    <p>Mark this game as a <b>${e.res==='win'?'victory':'defeat'}</b>?</p>
+    <div class="btns"><button class="ghost" id="me-back">Back</button><button class="${e.res==='win'?'gold':'danger'}" id="me-yes">Yes, mark as ${e.res==='win'?'victory':'defeat'}</button></div></div></div>`;
+  return `<div class="modal"><div class="box sm"><div class="ph2"><h3>End the game</h3><button class="ib" id="me-x" aria-label="Close">✕</button></div>
+    <p>How did ${esc(M.scen.name)} end?</p>${M.histId?'<p class="muted">This game was already recorded; choosing again replaces that result.</p>':''}
+    <div class="btns endch"><button class="gold" data-meres="win">🏆 Victory</button><button class="danger" data-meres="loss">✗ Defeat</button></div>
+    <div class="btns"><button class="link" id="me-x2">Cancel, keep playing</button></div></div></div>`}
+function mEndRecord(res){const l=histList(),id=M.histId||Date.now();
+  const e={id,name:M.scen.name,diff:M.scen.diff||'Normal',date:new Date().toISOString(),res,round:M.round||0,threat:M.threat,np:M.np||1,decks:M.decksUsed||[{name:M.deckName,heroes:[],cards:[]}]};
+  const i=l.findIndex(h=>h.id===id);if(i>=0)l[i]=e;else l.push(e);histSave(l);M.histId=id;M.ended=res;
+  mLog(`Game ended: ${res==='win'?'victory':'defeat'} (recorded).`);mSave()}
+document.addEventListener('click',e=>{const t=e.target.closest('#m-end,[data-meres],#me-yes,#me-back,#me-x,#me-x2,#me-menu,#me-camp,[data-histdeck],#hdx,#hdadd,#hdbg');if(!t)return;
+  if(t.id==='hdbg'){if(e.target===t){ui.histDeck=null;H.render()}return}
+  e.stopPropagation();const id=t.id;
+  if(id==='m-end'){ui.more=false;ui.mend={step:'choose'}}
+  else if(t.dataset.meres)ui.mend={step:'confirm',res:t.dataset.meres};
+  else if(id==='me-back')ui.mend={step:'choose'};
+  else if(id==='me-yes'){mEndRecord(ui.mend.res);ui.mend={step:'done',res:ui.mend.res}}
+  else if(id==='me-x'||id==='me-x2')ui.mend=null;
+  else if(id==='me-menu'){ui.mend=null;location.hash='play';return}
+  else if(id==='me-camp'){ui.mend=null;openCamp()}
+  else if(t.dataset.histdeck){const[hid,i]=t.dataset.histdeck.split(':'),h=histList().find(x=>String(x.id)===hid);if(h&&h.decks[+i])ui.histDeck={deck:h.decks[+i],scen:h.name}}
+  else if(id==='hdx')ui.histDeck=null;
+  else if(id==='hdadd'&&ui.histDeck){const d=ui.histDeck.deck,l=deckList();l.push({name:d.name,heroes:d.heroes,cards:d.cards});saveDecks(l);ui.histDeck.added=true}
+  H.render()},true);
 
 H.render();
 }

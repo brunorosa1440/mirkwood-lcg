@@ -124,7 +124,7 @@ function pagePlay(){
   if(g)groups=[...g.entries()].map(([ed,m])=>{const l=[...m.keys()].filter(s=>!q||s.toLowerCase().includes(q)||ed.toLowerCase().includes(q));if(!l.length)return'';
     const open=ui.open[ed]||q,auto=l.includes(AUTO_SCEN);
     return `<section class="ed ${open?'open':''}" style="--ec:${EDCOL[ed]||'#2a2724'}"><button class="edh" data-ed="${esc(ed)}"><i class="dot ${auto?'on':''}"></i>${esc(ed)}<span class="chev">${open?'▲':'▼'}</span></button>
-      ${open?`<div class="scen">${l.map(s=>`<button class="sc" data-scen="${esc(s)}"><span class="scn">${esc(s)}${diffTag(s)}</span><small>${campSetFor(s)?'Campaign':''}</small></button>`).join('')}</div>`:''}</section>`}).join('');
+      ${open?`<div class="scen">${l.map(s=>`<button class="sc" data-scen="${esc(s)}"><span class="scn">${esc(s)}<span class="tags">${diffTag(s)}${histTag(s)}</span></span><small>${campSetFor(s)?'Campaign':''}</small></button>`).join('')}</div>`:''}</section>`}).join('');
   else if(SC===null)groups='<p class="muted">Loading scenarios…</p>';
   else groups='<p class="bad">Could not load the scenario list. Check your connection and reload.</p>';
   return `<main class="page"><h1>Play</h1><p class="lede">Pick a scenario and play it on a free table: you reveal, move, exhaust and place tokens yourself, with any scenario and any deck, alone or two-handed. Scenarios marked Campaign can also be played as a campaign.</p>
@@ -269,9 +269,9 @@ function setupBox(){
   const v=variants(s.scen)||{},canManual=!!SC,cset=campSetFor(s.scen);
   if(s.step===1){const diffs=['Easy','Normal','Nightmare',...(v.Epic?['Epic']:[])];
     return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${esc(s.scen)}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
-    ${diffRows(s.scen)}<div class="fields">${seg('Players','pl',[[1,'1',1],[2,'2',canManual],[3,'3',0],[4,'4',0]],s.pl||1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['yes','Yes',!!cset],['ex','Expert',0],['no','No',1]],s.cm||'no')}</div>
+    ${diffRows(s.scen)}${histBlock(s.scen)}<div class="fields">${seg('Players','pl',[[1,'1',1],[2,'2',canManual],[3,'3',0],[4,'4',0]],s.pl||1)}${seg('Difficulty','diff',diffs.map(x=>[x,x,!!v[x]]),s.diff)}${seg('Campaign mode','cm',[['yes','Yes',!!cset],['ex','Expert',0],['no','No',1]],s.cm||'no')}</div>
     ${s.cm==='yes'&&cset?`<div class="fld cpick"><label>Campaign · ${esc(cset.name)}</label><div class="dpick">${campList().filter(c=>c.set===cset.id).map(c=>`<button class="dp ${s.cid==c.id?'on':''}" data-cid="${c.id}">${esc(c.name)}<small>${c.played.filter(x=>x.result==='won').length} of ${cset.scen.length} won · score ${campScore(c)}</small></button>`).join('')}<button class="dp ${!s.cid||s.cid==='new'?'on':''}" data-cid="new">New campaign<small>Starts a new campaign log</small></button></div></div>`:''}
-    <p class="muted">${s.cm==='yes'?'Campaign: the campaign card is added next to the quest, your threat penalty is applied, and the boons and burdens you have earned are put in Set aside. When the game ends, press Campaign in the bottom bar to record it.':'You run the encounter side yourself, including the quest card setup.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
+    <p class="muted">${s.cm==='yes'?'Campaign: the campaign card is added next to the quest, your threat penalty is applied, and the boons and burdens you have earned are put in Set aside. When the game ends, press Campaign in the bottom bar to record it.':'You run the encounter side yourself; the quest card's setup is done for you where possible.'}</p><div class="btns"><button class="ghost" id="scx2">Cancel</button><button class="gold" id="sc1">Next</button></div></div></div>`}
   const my=deckList(),auto=s.rules==='auto',two=!auto&&s.pl===2,slot=two?s.slot||1:1,cur=slot===2?s.deck2:s.deck;
   const dname=v=>{if(!v)return'not chosen';const[k,x]=v.split(':');return k==='s'?STARTERS[x].name:k==='i'?(s.imps||[])[+x]?.name:deckList()[+x]?.name};
   return `<div class="modal"><div class="box setup"><div class="ph2"><h3>${two?'Choose the decks':'Choose your deck'}</h3><button class="ib" id="scx" aria-label="Close">✕</button></div>
@@ -336,7 +336,7 @@ H.render=function(){
   const body=r==='table'?(ui.mode==='manual'?mboard():board()):r==='decks'?pageDecks():r==='builder'?pageBuilder():r==='campaigns'?pageCampaigns():r==='account'?pageAccount():r==='library'?pageLibrary():pagePlay();
   const y=window.scrollY;
   app.className=(r==='table'?'is-board ':'')+(r==='table'&&desk()?'desk ':'')+(r==='table'||ui.setup?'need-land':'');
-  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
+  patchHTML(app,(r==='table'?'':nav())+body+(ui.mode==='manual'&&r==='table'?'':pileBox()+zoomBox())+setupBox()+histDeckBox()+rotateBox()+(r==='table'?'':uprightBox)+(r==='play'&&!ui.setup?offAskBox():'')+offProgress());
   if(r!=='table')window.scrollTo(0,y);
   const q=$('#q');if(q&&ui.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(r==='table')requestAnimationFrame(()=>{fitTable();if(!document.querySelector('#app .modal')&&pinHov())hov.dataset.pin='1';else if(hov.dataset.pin){hov.dataset.pin='';hov.className=''}});else app.style.removeProperty('--ch');
