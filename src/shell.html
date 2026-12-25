@@ -98,9 +98,9 @@ button.sc:hover{border-color:var(--gold)}
 .slot.atx{padding-right:calc(var(--n)*16px + (var(--ch) - var(--cw)))}
 /* modifiers sit on top of the card, outside it, so they are never cut or turned */
 .note.out{top:4px;left:calc(var(--cw)/2);transform:translateX(-50%);white-space:nowrap;z-index:4;pointer-events:none}.slot.exh>.note.out{left:calc(var(--ch)/2);top:calc((var(--ch) - var(--cw))/2 + 4px)}
-/* when the card is exhausted its attachments turn with it and stick out to the right */
-.slot.exh .att{transform:rotate(90deg);bottom:calc((var(--ch) - var(--cw))/2 + (var(--cw) - var(--ch))/2);left:calc(var(--i)*16px + (var(--ch) - var(--cw))/2)}
-.slot.exh .att.exh{filter:brightness(.55) saturate(.6)}
+/* attachments keep their own position: they only turn when they are exhausted themselves */
+.slot.exh .att{transform:none;bottom:0;left:calc(var(--ch) - var(--cw) + var(--i)*16px)}
+.slot.exh .att.exh{transform:rotate(90deg);bottom:0;left:calc(var(--i)*16px + (var(--ch) - var(--cw))/2)}
 
 .attb{left:50%;top:50%;transform:translate(-50%,-50%);background:#16120fe6;color:var(--gold);border:1px solid var(--gold);font-size:11px}
 .attl{--ch:min(150px,30dvh);--cw:calc(var(--ch)*.716);gap:10px;margin:4px 0 8px}.attl .card{width:var(--cw);height:var(--ch)}.hostl{display:flex;align-items:center;gap:10px;margin:6px 0}
