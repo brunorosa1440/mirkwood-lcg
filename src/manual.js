@@ -154,7 +154,19 @@ function mShadow(e){if(!mRefillEnc())return;const s=M.z.edeck.shift();s.down=tru
 function mNextStage(){
   const q=M.z.quest[0];
   if(q){M.z.quest.shift();M.z.victory.push(mclean(q));(M.qhist=M.qhist||[]).push(q.uid)}
-  const n=M.z.questDeck.shift();if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
+  // "proceed to one of the … stages, at random": pick among the next stages with the same number
+  const qt=q?(MC[q.id]||[]).map(f=>f.text||'').join(' '):'';let n;
+  if(/at random/i.test(qt)&&M.z.questDeck.length>1){const num=(mdef(M.z.questDeck[0].id)||{}).cost,cand=M.z.questDeck.filter(c=>(mdef(c.id)||{}).cost===num);
+    n=cand[Math.floor(Math.random()*cand.length)];M.z.questDeck=M.z.questDeck.filter(c=>c!==n);if(cand.length>1)mLog(`Stage chosen at random among ${cand.length}.`)}
+  else n=M.z.questDeck.shift();
+  if(n){n.side=0;M.z.quest.unshift(n);mLog(`Next stage: ${mN(n)}.`)}else mLog('No more quest stages.')}
+function mPickStage(uid){const n=M.z.questDeck.find(c=>c.uid===uid);if(!n)return;const q=M.z.quest[0];
+  if(q){M.z.quest.shift();M.z.victory.push(mclean(q));(M.qhist=M.qhist||[]).push(q.uid)}
+  M.z.questDeck=M.z.questDeck.filter(c=>c!==n);n.side=0;M.z.quest.unshift(n);mLog(`Stage chosen: ${mN(n)}.`)}
+function mStageBox(){if(!ui.mstage)return'';const l=M.z.questDeck,side=c=>{const f=MC[c.id]||[];return {...c,side:f.length>1?1:0}};
+  return `<div class="modal"><div class="box"><div class="ph2"><h3>Quest stages · ${l.length} left</h3><button class="ib" id="m-stx" aria-label="Close">✕</button></div>
+   <p class="muted">Tap a stage to bring it into play now. The current stage goes to the victory display.</p>
+   <div class="row wrap picks">${l.map(c=>{const d=mcd(side(c));return `<div class="pk"><div class="slot wide"><div class="card" data-mstage="${c.uid}">${face(d)}${imgTag(d)}</div></div><small>${esc(d.name)}</small></div>`}).join('')||'<p class="muted">No more stages.</p>'}</div></div></div>`}
 function mPrevStage(){
   const h=M.qhist||[];let uid=h.pop();let p=uid&&M.z.victory.find(c=>c.uid===uid);
   if(!p)p=[...M.z.victory].reverse().find(c=>mcd(c).type==='Quest');
@@ -176,7 +188,8 @@ function mPhase(d){let i=MPH.indexOf(M.phase);if(i<0){M.phase='Resource';M.round
 function mRefreshPhase(){for(const c of mAll()){c.exh=false;c.com=false}M.threat++;if(pl2())M.threat2++;mLog(`Refresh phase: all cards ready. Threat +1${pl2()?' for each player':''} (now ${M.threat}${pl2()?' / '+M.threat2:''}).`)}
 
 // ---------- rendering ----------
-function mcardEl(c,o={}){
+function mcardEl(c,o={}){if(ui.mrand&&ui.mrand.uid===c.uid&&!c.down&&base(o.zone||'')==='hand')return mcardEl0(c,o).replace('class="slot','class="slot randpick').replace(/<\/div>$/,'<em class="randx" aria-label="Randomly chosen">✕</em></div>');return mcardEl0(c,o)}
+function mcardEl0(c,o={}){
   const d=mcd(c),wz=o.zone,inPlay=['heroes','play'].includes(base(wz)),pick=ui.mpick,cand=pick&&pick.src!==c.uid&&o.board;
   if(c.down)return `<div class="slot"><div class="card" data-uid="${c.uid}">${backTag(isPlayerCard(c)?'player':'encounter')}</div></div>`;
   const b=[];
@@ -238,7 +251,7 @@ function mboard(){
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
   </footer>
-  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mEndBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
+  ${mPileMenu()}${mCardMenu()}${mPhaseMenu()}${mKwBox()}${mFaqBox()}${mEndBox()}${mStageBox()}${mPileBox()}${mZoomBox()}${mCampBox()}${ui.mmull?mMullBox():''}`}
 function mOpenPlay(c2,host){ui.mfull=false;ui.mzoom=c2.uid;ui.mhost=host;ui.alloc={};
   if(M.z.hand.includes(c2)||M.z.hand2.includes(c2)){const d=mcd(c2),ps=M.z[PZ('heroes',own(c2))].filter(h=>(d.sphere==='Neutral'||mcd(h).sphere===d.sphere)).sort((a,b)=>b.res-a.res);let left=d.cost||0;for(const h of ps){const n=Math.min(h.res,left);if(n)ui.alloc[h.uid]=n;left-=n}}
   H.render()}
@@ -254,14 +267,14 @@ function mTokList(d){const T=d.type;return T==='Quest'?[['prog','Progress']]:T==
 const TKS={dmg:['DMG','#c0392b'],res:['RES','#c9a227'],prog:['PRG','#2e8b57'],mw:['WP','#3a7bd5'],ma:['ATK','#d35400'],md:['DEF','#7f8c8d'],mt:['THR','#8e44ad'],mh:['HP','#16a085']};
 const CI={exh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',flip:'<path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/>',com:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',att:'<path d="M15 7l-6.5 6.5a2 2 0 0 0 2.8 2.8L18 9.6a4 4 0 0 0-5.7-5.7L5.6 10.6a6 6 0 0 0 8.5 8.5L20 13"/>',
   shd:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',disc:'<path d="M6 6l12 12M18 6L6 18"/>',
-  det:'<path d="M9 15l6-6M7 11l-2 2a3.5 3.5 0 0 0 5 5l2-2M17 13l2-2a3.5 3.5 0 0 0-5-5l-2 2"/>',next:'<path d="M5 12h14M13 6l6 6-6 6"/>',prev:'<path d="M19 12H5M11 6l-6 6 6 6"/>'};
+  det:'<path d="M9 15l6-6M7 11l-2 2a3.5 3.5 0 0 0 5 5l2-2M17 13l2-2a3.5 3.5 0 0 0-5-5l-2 2"/>',next:'<path d="M5 12h14M13 6l6 6-6 6"/>',prev:'<path d="M19 12H5M11 6l-6 6 6 6"/>',rand:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>'};
 const ci=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CI[k]}</svg>`;
 function mCardMenu(){const m=ui.mcm;if(!m)return'';const c=mFind(m.uid);if(!c){ui.mcm=null;return''}
   const d=mcd(c),w=mWhere(c)||{},zone=w.zone,bz=base(zone||''),TOK=mTokList(d),sel=TOK.some(([k])=>k===m.tok)?m.tok:TOK[0][0],multi=MC[c.id]&&MC[c.id].length>1;
   const tk=TOK.map(([k,l])=>`<button class="tk ${k===sel?'on':''}" data-mtsel="${k}" title="${l}" style="--tc:${TKS[k][1]}"><i>${TKS[k][0]}</i><b>${c[k]||0}</b></button>`).join('');
   const A=[];const a=(id,ic,l,cls='')=>A.push(`<button class="${cls}" id="${id}" title="${l}">${ci(ic)}<span>${l}</span></button>`);
   if(w.shadowOf)a('m-flip','flip',c.down?'Reveal':'Face down');
-  else if(zone==='quest'){if(multi)a('m-flip','flip','Flip');if((M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest'))a('m-pstage','prev','Previous');a('m-stage','next','Next stage')}
+  else if(zone==='quest'){if(multi)a('m-flip','flip','Flip');if((M.qhist&&M.qhist.length)||M.z.victory.some(x=>mcd(x).type==='Quest'))a('m-pstage','prev','Previous');a('m-stage','next','Next stage');if(M.z.questDeck.length)a('m-stages','search','Stages')}
   else{a('m-exh','exh',c.exh?'Ready':'Exhaust');if(['heroes','play'].includes(bz))a('m-com','com',c.com?'Uncommit':'Quest');
     if(multi||!['heroes','play'].includes(bz))a('m-flip','flip','Flip');if(bz==='engaged'&&!w.host)a('m-shd','shd','Shadow');
     a('m-att','att','Attach');if(w.host)a('m-det','det','Detach')}
@@ -307,7 +320,7 @@ const PIC={search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',ey
 const pic=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]}</svg>`;
 const PILE_HIDDEN=['deck','deck2','edeck','edeck2','questDeck'];
 function mPileMenu(){const m=ui.mpm;if(!m||!M.z[m.k])return'';const kb=base(m.k);
-  const it=({deck:[['m-draw','draw','Draw 1'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top'],...(M.round<1?[['m-mull','mull','Mulligan']]:[])],
+  const it=({deck:[['m-draw','draw','Draw 1'],['m-msearch','search','Search'],['m-rand','rand','Choose random'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top'],...(M.round<1?[['m-mull','mull','Mulligan']]:[])],
     edeck:[['m-rev','eye','Reveal'],['m-shadows','shd','Deal shadows'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle'],['m-disctop','disc','Discard top']],
     edeck2:[['m-rev','eye','Reveal'],['m-msearch','search','Search'],['m-shuf','shuf','Shuffle']],questDeck:[['m-msearch','search','Search']]})[kb]||[['m-msearch','search','Search']];
   if(m.sub)it.splice(0,it.length,['m-look0','search','Look at all'],['m-look5','search','Look at top 5'],['m-look10','search','Look at top 10'],['m-lookb','prev','Back']);
@@ -355,6 +368,10 @@ function mClick(e,t){
   if(ui.mpm){const m=ui.mpm;
     if(id==='m-msearch'&&['deck','deck2','edeck','edeck2'].includes(m.k)){m.sub=true;H.render();return true}
     if(id==='m-lookb'){m.sub=false;H.render();return true}
+    if(id==='m-rand'){ui.mpm=null;const p=own({o:m.k==='deck2'?2:1}),hd=M.z[PZ('hand',p)];
+      if(!hd.length){mLog('Choose random: the hand is empty.');H.render();return true}
+      const c=hd[Math.floor(Math.random()*hd.length)];ui.mrand={uid:c.uid,t:Date.now()};if(!desk())ui.hand=true;
+      mLog(`Random card chosen from ${pl2()?'P'+p+"'s":'your'} hand: ${mN(c)} (not discarded).`);H.render();return true}
     if(/^m-look\d+$/.test(id)){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;ui.mlook=+id.slice(6)||0;mLog(`Looked at ${ui.mlook?'the top '+ui.mlook+' cards':'all the cards'} of ${MZ[m.k].toLowerCase()}.`);H.render();return true}
     if(id==='m-msearch'){ui.mpm=null;ui.mpileView=m.k;ui.msearch=true;ui.mlook=0;H.render();return true}
 }
@@ -398,6 +415,9 @@ function mClick(e,t){
     'm-reshuf':()=>{const to=kb==='discard'?PZ('deck',ap):'edeck';M.z[to].push(...M.z[k].map(mclean));M.z[k]=[];shuffle(M.z[to]);mLog(`${MZ[k]} shuffled into ${MZ[to]}.`)}};
   if(A[id]){mAct(A[id]);return true}
   if(t.dataset.mphgo){const[ph,i]=t.dataset.mphgo.split(':');ui.phm=null;mAct(()=>mPhaseGo(ph,+i));return true}
+  if(id==='m-stages'){ui.mcm=null;ui.mstage=true;H.render();return true}
+  if(id==='m-stx'){ui.mstage=false;H.render();return true}
+  if(t.dataset.mstage){const u=+t.dataset.mstage;ui.mstage=false;mAct(()=>mPickStage(u));return true}
   if(id==='m-mfull'){if(ui.mcm){ui.mzoom=ui.mcm.uid;ui.mcm=null}ui.mfull=true;H.render();return true}
   if(t.dataset.mtsel&&ui.mcm){ui.mcm.tok=t.dataset.mtsel;H.render();return true}
   const fromMenu=!!(ui.mcm&&t.closest('.cmenu'));const c=fromMenu?mFind(ui.mcm.uid):ui.mzoom&&mFind(ui.mzoom);
