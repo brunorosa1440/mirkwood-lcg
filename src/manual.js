@@ -209,7 +209,7 @@ function mboard(){
   const pc=pl2()?' p'+ap:'',PK=PZ('play',ap),HEK=PZ('heroes',ap),EK=PZ('engaged',ap);
   const play=zone(PK,'z-play grow'+pc,'Play area'+tagP(ap),list(PK));
   const ph=M.phase;
-  const quick=ph==='Combat'&&bothZ('engaged').length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...bothZ('heroes'),...bothZ('play')].some(c=>c.com)?`<button class="ghost" id="m-uncommit">Clear quest</button>`:'';
+  const quick=ph==='Combat'&&bothZ('engaged').length?`<button class="ghost" id="m-shadows" title="Deal 1 shadow card to each engaged enemy">Shadows</button>`:ph==='Quest'&&[...bothZ('heroes'),...bothZ('play')].some(c=>c.com)?`<button class="ghost" id="m-uncommit" title="Uncommit every character">Clear<span class="kwt">&nbsp;quest</span></button>`:'';
   const prompt=pick?`<span class="wt pickt">Tap the card to attach ${esc(mN(mFind(pick.src)))} to</span><button class="ghost" id="m-pickx">Cancel</button>`:`<span class="wt"></span>${quick}`;
   return `<div class="board" data-manual>
    <div class="brow r1">
@@ -231,8 +231,9 @@ function mboard(){
     <button class="ib" id="m-undo" aria-label="Undo" ${MH.length?'':'disabled'}>↶</button><button class="ib kwb ${ui.kw?'on':''}" id="kw-open" aria-label="Keywords"><span aria-hidden="true">📖</span><span class="kwt">Keywords</span></button><button class="ib kwb ${ui.faq?'on':''}" id="faq-open" aria-label="FAQ"><span aria-hidden="true">?</span><span class="kwt">FAQ</span></button>
     ${(pl2()?[1,2]:[1]).map(p=>p===ap?`<span class="chip thrc stepper ${pl2()?'p'+p:''}">${pl2()?`<b class="pn1">P${p}${M.first===p?'★':''}</b>`:''}<button id="m-thr-" aria-label="Lower threat">−</button>${I.threat}${thrOf(p)}<button id="m-thr+" aria-label="Raise threat">+</button></span>`
       :`<button class="chip thrc other p${p}" id="m-ap" title="Show player ${p}'s hand and deck"><b class="pn1">P${p}${M.first===p?'★':''}</b>${I.threat}${thrOf(p)}</button>`).join('')}
-    <span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>
-    <span class="phs"><button class="phb" id="m-ph-" aria-label="Previous phase" title="Previous phase">‹</button><button class="phpill" id="m-ph+" title="Tap for the next step. Hold for the list of phases">${M.round?`<i>R${M.round}</i>`:''}<b class="ph">${esc(ph)}</b><span class="phd">· ${esc(mStepName())}</span></button></span>
+    ${M.phase==='Quest'?'':`<span class="chip wpc" title="Willpower committed to the quest">${I.will}${mCommitted()}</span>`}
+    <span class="phs"><button class="phb" id="m-ph-" aria-label="Previous phase" title="Previous phase">‹</button><button class="phpill" id="m-ph+" title="Tap for the next step. Hold for the list of phases">${M.round?`<i>R${M.round}</i>`:''}<b class="ph">${esc(ph)}</b><span class="phd">· ${esc(mStepName())}</span></button>${ph==='Quest'?(()=>{const w=mCommitted(),t=mStagingThreat(),d=w-t;
+      return `<span class="qdiff ${d>0?'up':d<0?'down':''}" title="Willpower committed ${w} − threat in the staging area ${t}: ${d>0?d+' progress':d<0?'threat +'+(-d)+' if you quest now':'no progress, no threat'}"><span class="qx">${I.will}${w} − ${I.threat}${t} =</span> <b>${d>0?'+':''}${d}</b></span>`})():''}</span>
     ${prompt}
     ${M.camp?`<button class="ghost" id="m-camp">Campaign</button>`:''}
     ${desk()?'':`<button class="ib hb" id="thand">${ui.hand?'▼':'▲'} Hand ${HZ.length}</button>`}
