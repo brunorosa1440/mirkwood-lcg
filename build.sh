@@ -9,3 +9,5 @@ python3 -c "
 import datetime
 v=datetime.datetime.now(datetime.UTC).strftime('%Y.%m.%d-%H%M')
 open('sw.js','w').write(open('src/sw.js').read().replace('/*VER*/',v))"
+# stop if the page script has a syntax error (a blank screen for players)
+node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');new Function(h.slice(h.indexOf('<script>')+8,h.lastIndexOf('</script>')))" || { echo "SYNTAX ERROR in the page script: do not publish"; exit 1; }
